@@ -425,14 +425,28 @@ function encounterChanceMod(s, option) {
   return mod;
 }
 
+function rollAmount(v) {
+  if (Array.isArray(v)) return randInt(v[0], v[1]);
+  return v;
+}
+
 function openEncounter(s, zone) {
   const pool = ENCOUNTERS[zone.id] || [];
-  const enc = pool[Math.floor(Math.random() * pool.length)];
+  state.lastEncounters = state.lastEncounters || {};
+  let idx;
+  if (pool.length > 1) {
+    do {
+      idx = Math.floor(Math.random() * pool.length);
+    } while (idx === state.lastEncounters[zone.id]);
+  } else {
+    idx = 0;
+  }
+  state.lastEncounters[zone.id] = idx;
   state.modal = {
     kind: 'encuentro',
     survivorId: s.id,
     zoneId: zone.id,
-    enc,
+    enc: pool[idx],
     stage: 'choice',
     resultText: null,
   };
@@ -447,11 +461,23 @@ export function chooseEncounterOption(optionIdx) {
   if (option.kind === 'sure') {
     outcome = option.outcome;
   } else {
-    const chance = clamp(option.chance + encounterChanceMod(s, option), 0.05, 0.95);
+    const jitter = Math.random() * 0.16 - 0.08;
+    const chance = clamp(option.chance + encounterChanceMod(s, option) + jitter, 0.05, 0.95);
     outcome = Math.random() < chance ? option.success : option.failure;
   }
+  if (outcome.moral) {
+    state.moralAll(outcome.moral);
+  }
+  if (outcome.horse && s.exp) {
+    s.exp.horse = true;
+    addLog(`${s.name} ha domesticado un caballo salvaje.`);
+  }
   if (outcome.loot) {
-    s.exp.loot = mergeLoot(s.exp.loot, outcome.loot);
+    const rolled = {};
+    for (const [res, amount] of Object.entries(outcome.loot)) {
+      rolled[res] = rollAmount(amount);
+    }
+    s.exp.loot = mergeLoot(s.exp.loot, rolled);
   }
   if (outcome.lootLoss) {
     for (const [res, amount] of Object.entries(outcome.lootLoss)) {

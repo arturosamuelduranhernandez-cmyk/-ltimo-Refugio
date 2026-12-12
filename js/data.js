@@ -215,18 +215,52 @@ export const ENCOUNTERS = {
       title: 'Un oso entre los árboles',
       text: 'Un oso protege una zona con colmenas silvestres. Os ha visto.',
       options: [
-        rollOption('Enfrentarse', 0.35, { loot: { miel: 3, comida: 2 }, text: 'Con esfuerzo abatís a la bestia. La carne y la miel son vuestras.' }, { injury: 'herida_grave', text: 'El oso os lanza contra un árbol. Sangráis mucho.' }),
-        rollOption('Espantar con fuego', 0.6, { loot: { miel: 2 }, text: 'El animal huye con el humo. Recogéis la miel.' }, { text: 'El fuego no lo asusta. Perdéis tiempo y algo de material.', lootLoss: { madera: 1 } }),
+        rollOption('Enfrentarse', 0.35, { loot: { miel: [2, 4], comida: [1, 3] }, text: 'Con esfuerzo abatís a la bestia. La carne y la miel son vuestras.' }, { injury: 'herida_grave', text: 'El oso os lanza contra un árbol. Sangráis mucho.' }),
+        rollOption('Espantar con fuego', 0.6, { loot: { miel: [1, 3] }, text: 'El animal huye con el humo. Recogéis la miel.' }, { text: 'El fuego no lo asusta. Perdéis tiempo y algo de material.', lootLoss: { madera: 1 } }),
         sureOption('Retroceder', { text: 'No vale la pena arriesgar la piel por miel. Volvéis al camino.' }),
       ],
     },
     {
       title: 'Trampas de cazador',
-      text: 'Casi pisaís una trampa de acero. Hay más alrededor y caza colgada.',
+      text: 'Casi pisáis una trampa de acero. Hay más alrededor y caza colgada.',
       options: [
-        sureOption('Desactivarlas y quedárselas', { loot: { chatarra: 1, comida: 1 }, text: 'Manos firmes: recogéis las trampas y algo de carne seca.' }),
-        rollOption('Buscar al cazador', 0.55, { loot: { comida: 2 }, text: 'Un viejo cazador os observa desde su puesto. Comparte sal y consejos.' }, { injury: 'herida_leve', text: 'Eran trampas suyas y no le hacía gracia. Una pedrada en el brazo.' }),
+        sureOption('Desactivarlas y quedárselas', { loot: { chatarra: [1, 2], comida: [1, 2] }, text: 'Manos firmes: recogéis las trampas y algo de carne seca.' }),
+        rollOption('Buscar al cazador', 0.55, { loot: { comida: [2, 3] }, text: 'Un viejo cazador os observa desde su puesto. Comparte sal y consejos.' }, { injury: 'herida_leve', text: 'Eran trampas suyas y no le hacía gracia. Una pedrada en el brazo.' }),
         sureOption('Seguir de largo', { text: 'Dejáis el campamento tranquilo y avanzáis.' }),
+      ],
+    },
+    {
+      title: 'Ojos en la espesura',
+      text: 'Una manada de lobos flacos os flanquea entre los árboles. Tienen más hambre que miedo.',
+      options: [
+        rollOption('Enfrentaros con fuego', 0.45, { loot: { comida: [2, 4] }, text: 'Un par de tiros y la manada se disuelve en el bosque. Uno queda para la olla.' }, { injury: 'herida_leve', text: 'Los lobos no retroceden. Escapáis a trompicones y alguien lleva la marca de unos dientes.' }),
+        rollOption('Trepar a los árboles', 0.7, { text: 'Pasáis la noche incómodos en las ramas. Al alba los lobos ya se han ido.' }, { injury: 'herida_leve', text: 'La rama no aguanta. Caes mal, aunque los lobos deciden que no mereces el esfuerzo.' }),
+        sureOption('Soltar comida y retroceder', { lootLoss: { comida: 1 }, text: 'Dejáis carne seca sobre la hojarasca. Los lobos comen y os dejan pasar. Todos ganan. Casi.' }),
+      ],
+    },
+    {
+      title: 'Caballos salvajes',
+      text: 'Tres caballos pastan en un claro. Se agitan al veros, pero no huyen del todo.',
+      options: [
+        rollOption('Aproximarse despacio', 0.4, { horse: true, text: 'El más viejo acepta tu mano. Si hay sitio en el Establo, os acompañará.' }, { text: 'Se dispersan al galope. Al menos ya sabéis dónde viven.' }),
+        sureOption('Observar y marcar la zona', { text: 'Anotáis el claro en el mapa. Los caballos seguirán ahí. Probablemente.' }),
+      ],
+    },
+    {
+      title: 'El bosque de los hongos',
+      text: 'Un claro entero cubierto de hongos amarillos. Algunos parecen comestibles. "Algunos" es la palabra clave.',
+      options: [
+        rollOption('Recolectar solo los conocidos', 0.75, { loot: { comida: [1, 3], sauco: [1, 2] }, text: 'Únicamente los que reconocéis. Prudente y provechoso.' }, { injury: 'intoxicacion', text: 'Uno era parecido. Solo parecido. Pasas la noche abrazado a un cubo.' }),
+        rollOption('Probar una variedad nueva', 0.35, { loot: { comida: [3, 5] }, text: 'Carnoso, sabroso y, al parecer, no letal. Anotáis dónde crece.' }, { injury: 'intoxicacion', text: 'Error. Un error de color bonito y sabor todavía peor.' }),
+        sureOption('No arriesgarse', { text: 'Los hongos os observan marcharos. Sin sentimientos. Probablemente.' }),
+      ],
+    },
+    {
+      title: 'Un pastor y sus cabras',
+      text: 'Un hombre andrajoso vigila dos cabras flacas. Os mira con más curiosidad que miedo.',
+      options: [
+        sureOption('Comerciar', { lootLoss: { comida: 1 }, loot: { miel: [1, 2], tela: [1, 2] }, text: 'Cambia queso curado y lana por algo de vuestro viaje. Trato justo.' }),
+        rollOption('Preguntar por la zona', 0.7, { text: 'Habla de un arroyo limpio al norte y de saqueadores al este. Buena conversación.' }, { text: 'Cree que sois saqueadores y desaparece con sus cabras. Adiós, información.' }),
       ],
     },
   ],
@@ -235,17 +269,41 @@ export const ENCOUNTERS = {
       title: 'Niebla sobre el agua',
       text: 'La niebla cubre el lago. Se oye el chapoteo de algo grande cerca de la orilla.',
       options: [
-        sureOption('Llenar toneles y marchar', { loot: { agua: 6 }, text: 'Agua sin tratar, pero abundante. Habrá que potabilizarla bien.' }),
-        rollOption('Pescar un rato', 0.6, { loot: { comida: 3 }, text: 'Truchas para la cena y plantas acuáticas útiles.' }, { injury: 'resfriado', text: 'La humedad fría os cala hasta los huesos. Empiezas a toser.' }),
-        rollOption('Investigar el chapoteo', 0.4, { loot: { tela: 2, chatarra: 1 }, text: 'Es un cadáver con una mochila intacta. Que descanse.' }, { injury: 'herida_leve', text: 'El "algo" te agarra la pierna entre el agua parda. Te sueltas a tirones.' }),
+        sureOption('Llenar toneles y marchar', { loot: { agua: [4, 8] }, text: 'Agua sin tratar, pero abundante. Habrá que potabilizarla bien.' }),
+        rollOption('Pescar un rato', 0.6, { loot: { comida: [2, 4] }, text: 'Truchas para la cena y plantas acuáticas útiles.' }, { injury: 'resfriado', text: 'La humedad fría os cala hasta los huesos. Empiezas a toser.' }),
+        rollOption('Investigar el chapoteo', 0.4, { loot: { tela: [1, 3], chatarra: [1, 2] }, text: 'Es un cadáver con una mochila intacta. Que descanse.' }, { injury: 'herida_leve', text: 'El "algo" te agarra la pierna entre el agua parda. Te sueltas a tirones.' }),
       ],
     },
     {
       title: 'Campamento en la orilla',
       text: 'Tres tiendas y una hoguera. No parece gente amistosa.',
       options: [
-        rollOption('Negociar agua por noticias', 0.5, { loot: { agua: 3 }, text: 'Cambian agua por sal y rumores. Mencionan una torre de radio al oeste.' }, { text: 'Os echan a pedradas. Mejor no insistir.' }),
+        rollOption('Negociar agua por noticias', 0.5, { loot: { agua: [2, 4] }, text: 'Cambian agua por sal y rumores. Mencionan una torre de radio al oeste.' }, { text: 'Os echan a pedradas. Mejor no insistir.' }),
         sureOption('Rodear el campamento', { text: 'Dais un rodeo largo pero seguro.' }),
+      ],
+    },
+    {
+      title: 'Bote semihundido',
+      text: 'Un bote de remos yace medio lleno de agua, amarrado a un muelle podrido. Hay redes y cajas a bordo.',
+      options: [
+        rollOption('Achicar y registrar', 0.55, { loot: { comida: [2, 4], tela: [1, 2] }, text: 'Peces secos y una red en buen estado. El muelle aguanta, por poco.' }, { injury: 'herida_leve', text: 'El muelle cede bajo tu peso. El agua helada te roba el aliento y algo de piel.' }),
+        sureOption('Tomar solo las redes', { loot: { tela: [1, 2] }, text: 'Rápido y sin baños. Las redes bastan por hoy.' }),
+      ],
+    },
+    {
+      title: 'Pescadores de caña',
+      text: 'Dos figuras pescan en silencio. Llevan más pescado del que pueden comer.',
+      options: [
+        sureOption('Proponer un cambio', { lootLoss: { comida: 1 }, loot: { agua: [2, 4] }, text: 'Cambian agua y pescado por algo de lo vuestro. Hablan poco, pero son justos.' }),
+        rollOption('Robar la pesca', 0.35, { loot: { comida: [3, 5] }, text: 'Los distraes con una piedra lanzada lejos y vaciáis sus cubos. Se lo merecen. Quizá.' }, { injury: 'herida_leve', text: 'Eran tres, no dos. Los remos hacen daño. Escapáis con las manos casi vacías.' }),
+      ],
+    },
+    {
+      title: 'Tormenta de lodo',
+      text: 'El cielo se parte en dos. Viento, lluvia negra y truenos que hacen temblar el agua.',
+      options: [
+        sureOption('Refugiarse y esperar', { text: 'Horas bajo un casco de avión oxidado. Llegáis empapados, pero enteros.' }),
+        rollOption('Avanzar a ciegas', 0.5, { loot: { comida: [1, 3] }, text: 'La tormenta tapa vuestro ruido: sorprendéis aves anegadas. Mal tiempo, buen botín.' }, { injury: 'resfriado', text: 'El viento os escupe lodo y frío. Alguien tose antes de terminar el trayecto.' }),
       ],
     },
   ],
@@ -254,15 +312,15 @@ export const ENCOUNTERS = {
       title: 'Sótano derrumbado',
       text: 'Un supermercado hundido. Se ven estanterías con cosas debajo de los escombros.',
       options: [
-        rollOption('Excavar', 0.6, { loot: { comida: 2, tela: 2, semillas: 1 }, text: 'Latas abolladas, tela y un paquete de semillas. Milagro.' }, { injury: 'fractura', text: 'La viga cede sobre tu pierna. Crujido horrible.' }),
-        sureOption('Buscar otra entrada', { loot: { chatarra: 1 }, text: 'Entráis por el muelle de carga y sacáis algo de metal.' }),
+        rollOption('Excavar', 0.6, { loot: { comida: [1, 3], tela: [1, 3], semillas: [0, 2] }, text: 'Latas abolladas, tela y un paquete de semillas. Milagro.' }, { injury: 'fractura', text: 'La viga cede sobre tu pierna. Crujido horrible.' }),
+        sureOption('Buscar otra entrada', { loot: { chatarra: [1, 2] }, text: 'Entráis por el muelle de carga y sacáis algo de metal.' }),
       ],
     },
     {
       title: 'Saqueadores organizados',
       text: 'Cuatro figuras con barras de hierro bloquean la calle. Quieren vuestra mochila.',
       options: [
-        rollOption('Pelear', 0.4, { loot: { combustible: 2, chatarra: 2 }, text: 'El combate es sucio pero ganáis. Se retiran con la lección aprendida.' }, { injury: 'herida_grave', text: 'Os dan una paliza y se llevan parte del botín.' }),
+        rollOption('Pelear', 0.4, { loot: { combustible: [1, 3], chatarra: [1, 3] }, text: 'El combate es sucio pero ganáis. Se retiran con la lección aprendida.' }, { injury: 'herida_grave', text: 'Os dan una paliza y se llevan parte del botín.' }),
         rollOption('Huir', 0.65, { text: 'Corréis entre coches oxidados y os pierden de vista.' }, { injury: 'herida_leve', text: 'Una barra os roza la cabeza mientras escapáis.' }),
         sureOption('Entregar parte del botín', { text: 'Dejáis la mitad encima de un coche y os dejan marchar.' }),
       ],
@@ -271,19 +329,59 @@ export const ENCOUNTERS = {
       title: 'Farmacia saqueada… casi',
       text: 'La reja está forzada pero dentro quedan estantes con material médico viejo.',
       options: [
-        sureOption('Registrarla', { loot: { tela: 1, calendula: 1 }, text: 'Vendajes caducados (servibles) y extractos de caléndula.' }),
-        rollOption('Buscar la bodega', 0.5, { loot: { jarabe: 1, miel: 1 }, text: 'Un botiquín de emergencia intacto. Bien guardado.' }, { injury: 'intoxicacion', text: 'Un polvo irritante salta al mover la estantería. Notas un sabor amargo.' }),
+        sureOption('Registrarla', { loot: { tela: [1, 2], calendula: [1, 2] }, text: 'Vendajes caducados (servibles) y extractos de caléndula.' }),
+        rollOption('Buscar la bodega', 0.5, { loot: { jarabe: 1, miel: [1, 2] }, text: 'Un botiquín de emergencia intacto. Bien guardado.' }, { injury: 'intoxicacion', text: 'Un polvo irritante salta al mover la estantería. Notas un sabor amargo.' }),
+      ],
+    },
+    {
+      title: 'Bloque en llamas',
+      text: 'Un edificio arde desde hace horas. En la planta baja se ven estanterías intactas. De momento.',
+      options: [
+        rollOption('Entrar deprisa', 0.4, { loot: { tela: [2, 4], chatarra: [1, 3] }, text: 'Dos viajes, tres minutos. El humo os persigue hasta la calle.' }, { injury: 'herida_grave', text: 'El techo elige ese momento exacto para ceder. Os arrastran fuera, tosiendo y maldiciendo.' }),
+        sureOption('Esperar en las sombras', { text: 'El fuego hará el trabajo sucio. Mañana habrá ceniza y quizá algo intacto debajo.' }),
+      ],
+    },
+    {
+      title: 'Control militar abandonado',
+      text: 'Barricadas de hormigón, sacos de arena podridos y un silencio que pesa. Hace décadas que aquí no defiende nada nadie.',
+      options: [
+        rollOption('Registrar los sacos', 0.55, { loot: { combustible: [1, 3], tela: [1, 2] }, text: 'Raciones endurecidas y bidones sellados. El ejército murió, pero su logística no se enteró.' }, { injury: 'fractura', text: 'Una mina vieja esperaba paciente bajo el saco. Ya no espera.' }),
+        sureOption('Rodear la barricada', { text: 'Hay caminos que no valen la pena. Este es uno de ellos.' }),
+      ],
+    },
+    {
+      title: 'Voces tras un tabique',
+      text: 'En un piso bajo, una familia esconde lo poco que tiene. Dos niños os miran por un agujero en la pared.',
+      options: [
+        sureOption('Compartir algo de comida', { lootLoss: { comida: 2 }, loot: { semillas: [1, 2] }, text: 'No es un banquete, pero llena bocas. La madre os dibuja un mapa del barrio en una servilleta: marca un almacén sin saquear.' }),
+        sureOption('Pasar de largo', { text: 'Cada uno con sus problemas. El mundo está lleno de tabiques y de voces detrás.' }),
       ],
     },
   ],
   refugios: [
     {
       title: 'Vigía en la escotilla',
-      text: 'Un refugio sellado os observa desde las rendillas. Una voz pregunta quiénes sois.',
+      text: 'Un refugio sellado os observa desde las rendijas. Una voz pregunta quiénes sois.',
       options: [
-        sureOption('Proponer comercio', { loot: { comida: 2, agua: 2 }, text: 'Cambian filtros viejos por comida y agua. Intercambio justo.' }),
-        rollOption('Pedir ayuda para el refugio', 0.45, { loot: { semillas: 2 }, text: 'Os conmueven: os regalan semillas de su invernadero.' }, { text: 'Las rendillas se cierran. Quizá fue un error pedir tanto.' }),
+        sureOption('Proponer comercio', { loot: { comida: [1, 3], agua: [1, 3] }, text: 'Cambian filtros viejos por comida y agua. Intercambio justo.' }),
+        rollOption('Pedir ayuda para el refugio', 0.45, { loot: { semillas: [1, 3] }, text: 'Os conmueven: os regalan semillas de su invernadero.' }, { text: 'Las rendijas se cierran. Quizá fue un error pedir tanto.' }),
         sureOption('Marchar sin revelar nada', { text: 'Información es poder. Seguís adelante.' }),
+      ],
+    },
+    {
+      title: 'Escotilla con cruces',
+      text: 'Un refugio con la puerta soldada y cruces garabateadas al lado. Se oye algo dentro. O alguien.',
+      options: [
+        rollOption('Llamar con cuidado', 0.45, { loot: { agua: [2, 4], comida: [1, 2] }, text: 'Una voz ronca os pasa provisiones por una rendija a cambio de que os marchéis rápido. Trato hecho.' }, { injury: 'herida_leve', text: 'Un disparo sale por la rendija. Quien vive ahí no quiere vecinos.' }),
+        sureOption('Dejarlo en paz', { text: 'Hay puertas que es mejor no tocar. Esta tiene toda la pinta.' }),
+      ],
+    },
+    {
+      title: 'Refugio abierto de par en par',
+      text: 'La compuerta está forzada y abierta. Dentro, oscuridad y olor a moho. Y a otra cosa peor.',
+      options: [
+        rollOption('Descender', 0.6, { loot: { chatarra: [2, 4], tela: [1, 3] }, text: 'Sus dueños ya no necesitan camas, tuberías ni mantas. Vosotros sí.' }, { injury: 'herida_leve', text: 'El pasillo se derrumba a medias. Salís tosiendo polvo y prometiendo no volver.' }),
+        sureOption('Sellar la entrada', { text: 'Tapáis la compuerta con chatarra. Lo que haya dentro, que se quede dentro.' }),
       ],
     },
   ],
@@ -292,9 +390,27 @@ export const ENCOUNTERS = {
       title: 'El campamento de los cuervos',
       text: 'Tiendas de campaña, cajas de suministros y ocho hombres armados junto al fuego.',
       options: [
-        rollOption('Asaltar de noche', 0.3, { loot: { combustible: 3, chatarra: 4, comida: 3 }, text: 'Golpe limpio en la madrugada. Cargáis hasta reventar y desaparecéis.' }, { injury: 'herida_grave', text: 'Os descubren. Apenas escapáis, y no sin marcas.' }),
-        rollOption('Robar en las afueras', 0.55, { loot: { combustible: 1, tela: 2 }, text: 'Cajas externas mal vigiladas. Botín pequeño pero seguro.' }, { injury: 'herida_leve', text: 'Un centinela os sorprende. Corréis con un corte en el costado.' }),
+        rollOption('Asaltar de noche', 0.3, { loot: { combustible: [2, 4], chatarra: [2, 5], comida: [2, 4] }, text: 'Golpe limpio en la madrugada. Cargáis hasta reventar y desaparecéis.' }, { injury: 'herida_grave', text: 'Os descubren. Apenas escapáis, y no sin marcas.' }),
+        rollOption('Robar en las afueras', 0.55, { loot: { combustible: [1, 2], tela: [1, 3] }, text: 'Cajas externas mal vigiladas. Botín pequeño pero seguro.' }, { injury: 'herida_leve', text: 'Un centinela os sorprende. Corréis con un corte en el costado.' }),
         sureOption('Observar y marchar', { text: 'Contáis armas y salidas. Puede servir para otro día.' }),
+      ],
+    },
+    {
+      title: 'Un prisionero en el poste',
+      text: 'Un hombre amarrado a un poste, con los labios agrietados de sed. El campamento saqueador está vacío. De momento.',
+      options: [
+        sureOption('Liberarlo', { moral: 5, loot: { combustible: [1, 3] }, text: 'Corta las cuerdas con vuestro cuchillo. Antes de huir, señala donde guardan el combustible. La decencia, a veces, paga.' }),
+        sureOption('Seguir vuestro camino', { moral: -3, text: 'Sus ojos os siguen hasta el horizonte. La cena de esta noche sabe a ceniza.' }),
+        rollOption('Entregarlo al jefe del campamento', 0.6, { loot: { comida: [2, 3] }, text: 'El jefe paga por devoluciones. No preguntáis qué le espera al hombre.' }, { moral: -6, injury: 'herida_leve', text: 'El jefe decide que sois cómplices del preso. Los palos salen gratis.' }),
+      ],
+    },
+    {
+      title: 'Caravana armada',
+      text: 'Seis saqueadores trasladan cajas en carretas. Van cansados y hablan fuerte. No os han visto. Aún.',
+      options: [
+        rollOption('Tender una emboscada', 0.3, { loot: { combustible: [2, 4], comida: [1, 3] }, text: 'Un momento, un grito, y las carretas son vuestras. La sangre se lava con la lluvia.' }, { injury: 'herida_grave', text: 'Habían visto vuestras pisadas. La emboscada era para vosotros.' }),
+        rollOption('Robar la retaguardia', 0.55, { loot: { tela: [1, 3], chatarra: [1, 2] }, text: 'La última carreta pierde un par de cajas. Lo notarán mañana. O no.' }, { text: 'Un centinela se gira justo a tiempo. Os fundís con la maleza, sin botín.' }),
+        sureOption('Dejarlos pasar', { text: 'Seis contra uno son matemáticas. Las matemáticas siempre ganan.' }),
       ],
     },
   ],
