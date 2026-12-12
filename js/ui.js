@@ -98,10 +98,11 @@ export function initUI(canvas) {
     else if (action === 'upgrade') upgradeRoom(id);
     else if (action === 'decree') toggleDecree(id);
     else if (action === 'craft') craft(id);
+    else if (action === 'pick') state.selected = Number(id);
     else if (action === 'exped') {
       const s = state.survivors.find(x => x.id === state.selected);
       if (s) sendExpedition(s, id);
-      else addSystemHint('Selecciona primero un superviviente en el panel izquierdo.');
+      else addSystemHint('Selecciona primero un explorador.');
     }
     renderTab();
   });
@@ -382,7 +383,17 @@ function renderTaller(body) {
 
 function renderYermo(body) {
   const sel = state.survivors.find(s => s.id === state.selected && !s.dead);
-  body.appendChild(el('div', 'tab-note', sel ? `Explorador seleccionado: ${sel.name} (${sel.role}).` : 'Selecciona un superviviente en el panel izquierdo para enviarlo a explorar.'));
+  if (sel) {
+    body.appendChild(el('div', 'tab-note', `Explorador seleccionado: ${sel.name} (${sel.role}).`));
+  } else {
+    body.appendChild(el('div', 'tab-note', 'Elige un explorador disponible:'));
+    for (const s of state.survivors.filter(x => !x.dead && !x.exp && !x.conditions.some(c => c.id === 'fractura'))) {
+      const pick = el('button', 'pick-btn', `${s.name} — ${s.role}`);
+      pick.dataset.action = 'pick';
+      pick.dataset.id = String(s.id);
+      body.appendChild(pick);
+    }
+  }
   for (const z of ZONES) {
     const box = el('div', 'room-row');
     box.appendChild(el('div', 'room-head', `${z.icon} ${z.name}`));

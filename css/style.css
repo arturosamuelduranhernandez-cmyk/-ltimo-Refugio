@@ -231,8 +231,25 @@ body {
 .modal-box.gameover h2 { color: var(--danger); }
 
 @media (max-width: 1100px) {
-  #side { display: none; }
+  body { height: auto; overflow: auto; }
+  #hud { flex-wrap: wrap; justify-content: center; }
+  #main { flex-wrap: wrap; }
+  #stage { width: 100%; order: 1; }
+  #game { height: auto; }
+  #side { width: 100%; order: 2; }
+  #panel { width: 100%; order: 3; }
 }
-@media (max-width: 760px) {
-  #panel { display: none; }
+
+.pick-btn {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  background: #3a2f1c;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
 }
