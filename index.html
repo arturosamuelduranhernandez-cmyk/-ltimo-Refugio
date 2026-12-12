@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Último Refugio</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="hud">
+    <div class="hud-title">
+      <h1>Último Refugio</h1>
+      <span id="clock">Día 1 · 07:00</span>
+    </div>
+    <div class="hud-res">
+      <span title="Comida">🍖 <b id="res-comida">0</b></span>
+      <span title="Agua">💧 <b id="res-agua">0</b></span>
+      <span title="Materiales">🔩 <b id="res-materiales">0</b></span>
+    </div>
+    <div class="hud-controls">
+      <button id="btn-pause" title="Pausar / reanudar">⏸</button>
+      <button id="btn-speed1" class="active">1×</button>
+      <button id="btn-speed3">3×</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <aside id="panel"></aside>
+
+    <section id="stage">
+      <canvas id="game" width="960" height="540"></canvas>
+      <p id="hint">Selecciona un superviviente en el panel y haz clic en una sala del refugio para asignarle una tarea. Durante la noche todos duermen automáticamente.</p>
+    </section>
+
+    <aside id="log-wrap">
+      <h2>Diario</h2>
+      <ul id="log"></ul>
+    </aside>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
