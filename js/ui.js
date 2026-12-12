@@ -4,6 +4,8 @@ import {
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
+import { saveGame, loadGame, clearSave } from './storage.js';
+import { reset } from './state.js';
 import { ROOM_TYPES, FACTIONS, DECREES, CONDITIONS, RECIPES, ZONES, RESOURCES, SKILLS } from './data.js';
 
 const barDefs = [
@@ -137,6 +139,11 @@ export function initUI(canvas) {
       else chooseEventOption(Number(idx));
     } else if (kind === 'close') {
       closeModal();
+    } else if (kind === 'restart') {
+      clearSave();
+      reset();
+      forceRebuildCards();
+      renderTab();
     }
     renderModal();
   });
@@ -149,6 +156,31 @@ export function initUI(canvas) {
   });
   document.getElementById('btn-speed1').addEventListener('click', () => setSpeed(1));
   document.getElementById('btn-speed3').addEventListener('click', () => setSpeed(3));
+  document.getElementById('btn-save').addEventListener('click', () => {
+    addSystemHint(saveGame() ? '💾 Partida guardada.' : 'No se pudo guardar en este navegador.');
+  });
+  document.getElementById('btn-load').addEventListener('click', () => {
+    if (loadGame()) {
+      forceRebuildCards();
+      renderTab();
+      addSystemHint('📂 Partida cargada.');
+    } else {
+      addSystemHint('No hay ninguna partida guardada en este navegador.');
+    }
+  });
+  document.getElementById('btn-restart').addEventListener('click', () => {
+    if (!confirm('¿Empezar una partida nueva? Se perderá la partida guardada.')) return;
+    clearSave();
+    reset();
+    forceRebuildCards();
+    renderTab();
+    addSystemHint('Nueva partida: eres el nuevo Administrador.');
+  });
+}
+
+function forceRebuildCards() {
+  lastRoster = '';
+  refreshUI();
 }
 
 function setSpeed(v) {
@@ -389,8 +421,27 @@ function refreshLog() {
   if (activeTab === 'diario') renderTab();
 }
 
+function renderGameOver(wrap) {
+  const box = el('div', 'modal-box gameover');
+  box.appendChild(el('div', 'modal-kicker', 'Fin de la partida'));
+  box.appendChild(el('h2', null, '☠️ El Último Refugio ha caído'));
+  box.appendChild(el('p', 'modal-text', 'El último corazón del refugio se ha detenido. Lo que queda de la humanidad lo recordará… o no.'));
+  const st = state.stats || { daysSurvived: state.day, survivorsLost: 0, expeditionsDone: 0 };
+  box.appendChild(el('p', 'modal-result', `Días sobrevividos: ${st.daysSurvived} · Moradores perdidos: ${st.survivorsLost} · Expediciones completadas: ${st.expeditionsDone}`));
+  const btn = el('button', 'modal-continue', 'Empezar de nuevo');
+  btn.dataset.modal = 'restart';
+  box.appendChild(btn);
+  wrap.appendChild(box);
+}
+
 function renderModal() {
   const wrap = document.getElementById('modal');
+  if (state.gameOver) {
+    wrap.classList.remove('hidden');
+    wrap.innerHTML = '';
+    renderGameOver(wrap);
+    return;
+  }
   const m = state.modal;
   if (!m) {
     wrap.classList.add('hidden');

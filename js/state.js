@@ -92,6 +92,10 @@ export const helpers = {
   },
 };
 
+export function restoreNextId() {
+  nextId = state.survivors.reduce((max, s) => Math.max(max, s.id), 0);
+}
+
 export function condLabel(condId) {
   const labels = {
     herida_leve: 'herida leve', herida_grave: 'herida grave', infeccion: 'infección',
@@ -131,5 +135,7 @@ export function reset() {
   state.prodPenaltyHours = 0;
   state.nextEventIn = 14 + Math.random() * 8;
   state.nextRadioRoll = 12;
+  state.gameOver = false;
+  state.stats = { daysSurvived: 1, survivorsLost: 0, expeditionsDone: 0 };
   addLog('Día 1. El anterior Administrador ha desaparecido. Ahora el refugio es cosa tuya.');
 }

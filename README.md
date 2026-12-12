@@ -28,6 +28,8 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 ### Otros
 - Ciclo día/noche: de 22:00 a 6:00 todos duermen; la superficie es hostil de noche.
 - Diario del refugio con la crónica de tus días.
+- Guardado y carga de partida: autoguardado cada amanecer, más botones manuales de guardar, cargar y reiniciar.
+- Fin de partida si todos mueren, con pantalla de estadísticas (días sobrevividos, bajas y expediciones) y opción de reiniciar.
 
 ## Cómo jugar
 
@@ -36,7 +38,7 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 3. Selecciona un superviviente (panel izquierdo o clic en el refugio) y haz clic en una sala para asignarle tarea (trabajar, descansar o estudiar).
 4. Pestaña **Refugio**: construir y mejorar salas. **Gobierno**: decretos y facciones. **Taller**: medicinas. **Yermo**: enviar expediciones. **Diario**: crónica.
 5. Los eventos y encuentros abren ventanas de decisión que pausan el juego.
-6. Controles: pausa y velocidad 1×/3×.
+6. Controles: pausa y velocidad 1×/3×, más 💾 Guardar, 📂 Cargar y 🔄 Reiniciar.
 
 ## Tecnología
 
@@ -54,5 +56,4 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 - [ ] Armas y armaduras para expediciones
 - [ ] Pandemias y cuarentenas
 - [ ] Arco narrativo del anterior Administrador
-- [ ] Guardado y carga de partida
 - [ ] Sprites y dirección de arte final (vista lateral completa del refugio)

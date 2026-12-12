@@ -227,6 +227,9 @@ body {
 .modal-options button:hover, .modal-continue:hover { border-color: var(--accent); }
 .modal-continue { margin-top: 12px; text-align: center; }
 
+.modal-box.gameover { border-color: var(--danger); }
+.modal-box.gameover h2 { color: var(--danger); }
+
 @media (max-width: 1100px) {
   #side { display: none; }
 }

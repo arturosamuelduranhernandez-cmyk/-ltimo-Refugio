@@ -402,6 +402,7 @@ function finishExpedition(s, zone) {
   s.exp = null;
   s.task = { type: 'descansar', roomId: 'viviendas' };
   s.fatiga = clamp(s.fatiga + 40, 0, 100);
+  state.stats.expeditionsDone += 1;
   if (parts.length) {
     addLog(`${s.name} vuelve de ${zone.name} con: ${parts.join(', ')}.`);
   } else {
@@ -574,12 +575,13 @@ function tickSurvivor(s, dtH) {
   if (s.salud <= 0) {
     s.dead = true;
     s.task = { type: 'ninguno', roomId: null };
+    state.stats.survivorsLost += 1;
     addLog(`${s.name} no ha resistido. El refugio guarda silencio.`);
   }
 }
 
 export function update(dt) {
-  if (state.paused || state.modal || dt <= 0) return;
+  if (state.paused || state.modal || state.gameOver || dt <= 0) return;
   const dtH = dt * HOURS_PER_SECOND * state.speed;
   state.time += dtH;
   if (state.time >= 24) {
@@ -595,6 +597,11 @@ export function update(dt) {
   tickConsequences(dtH);
   tickEvents(dtH);
   tickRadio(dtH);
+  state.stats.daysSurvived = state.day;
+  if (state.survivors.every(s => s.dead)) {
+    state.gameOver = true;
+    addLog('El último corazón del refugio se ha detenido. Fin de la partida.');
+  }
 }
 
 export { isNight };

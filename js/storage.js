@@ -1,0 +1,83 @@
+import { state, addLog, restoreNextId } from './state.js';
+
+const KEY = 'ultimo-refugio-save-v1';
+
+export function saveGame() {
+  try {
+    const data = {
+      version: 1,
+      day: state.day,
+      time: state.time,
+      speed: state.speed,
+      resources: state.resources,
+      rooms: state.rooms,
+      survivors: state.survivors,
+      factions: state.factions,
+      decrees: state.decrees,
+      prodPenaltyHours: state.prodPenaltyHours,
+      nextEventIn: state.nextEventIn,
+      nextRadioRoll: state.nextRadioRoll,
+      lastEventId: state.lastEventId,
+      log: state.log,
+      logVersion: state.logVersion,
+      stats: state.stats || null,
+    };
+    localStorage.setItem(KEY, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function hasSave() {
+  try {
+    return !!localStorage.getItem(KEY);
+  } catch {
+    return false;
+  }
+}
+
+export function loadGame() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data.version !== 1) return false;
+    Object.assign(state, {
+      time: data.time,
+      day: data.day,
+      resources: data.resources,
+      rooms: data.rooms,
+      survivors: data.survivors,
+      factions: data.factions,
+      decrees: data.decrees || {},
+      prodPenaltyHours: data.prodPenaltyHours || 0,
+      nextEventIn: data.nextEventIn || 14,
+      nextRadioRoll: data.nextRadioRoll || 12,
+      lastEventId: data.lastEventId || null,
+      log: data.log || [],
+      logVersion: (data.logVersion || 0) + 1,
+      stats: data.stats || { daysSurvived: data.day, survivorsLost: 0, expeditionsDone: 0 },
+    });
+    state.modal = null;
+    state.paused = false;
+    state.selected = null;
+    state.selectedRoom = null;
+    state.gameOver = false;
+    state.speed = data.speed || 1;
+    restoreNextId();
+    addLog(`Partida del día ${data.day} cargada.`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearSave() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    return false;
+  }
+  return true;
+}
