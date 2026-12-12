@@ -1,37 +1,58 @@
 # Último Refugio
 
-Videojuego de supervivencia y gestión de refugio inspirado en *This War of Mine* y *Fallout Shelter*: administra un búnker, cuida de tus supervivientes y saca a los más valientes a saquear la ciudad en ruinas.
+Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirado en *Fallout Shelter* (construcción y gestión) y *This War of Mine* (supervivencia sombría y decisiones morales), según el Documento de Diseño del proyecto. 87 años después del Gran Colapso, eres el nuevo Administrador.
 
-## Prototipo actual (v0.1)
+## Prototipo actual (v0.2)
 
-- Vista del refugio en sección con 4 salas: Dormitorio, Cocina, Taller y Depósito.
-- 3 supervivientes con roles (cocinera, mecánico, exploradora) y 5 estadísticas: vida, hambre, sed, fatiga y moral.
-- Ciclo día/noche: de 22:00 a 6:00 todos duermen automáticamente.
-- Recursos (comida, agua, materiales) que se consumen y se producen según las tareas asignadas.
-- Expediciones de saqueo: envía a un superviviente a la superficie 6 horas; vuelve con botín… o lesionado.
-- Eventos aleatorios y diario del refugio.
+### Refugio y construcción
+- 14 tipos de sala del documento de diseño: Puerta, Generador, Potabilizadora, Invernadero, Viviendas, Colmenar, Taller, Universidad, Estación de Radio, Recreación, Granja, Piscifactoría, Establo y Correccional.
+- Construcción de salas nuevas y mejoras de nivel 1→3 con costes de madera y chatarra.
+- Sistema de energía: el generador consume combustible; las salas con consumo eléctrico rinden menos si falta energía.
+- Cada morador tiene un oficio pre-guerra (ingeniero, agricultor, médico, explorador, soldado, maestro, mecánico) que da bonus al trabajar en salas afines. La Universidad enseña habilidades nuevas.
+
+### Sociedad y gobierno
+- 5 facciones internas (Supervivencialistas, Renacentistas, Custodios del Orden, Los del Silencio, Los Devotos) con apoyo que reacciona a tus decisiones.
+- Oficina del Administrador con 4 decretos: reducir raciones, estado de emergencia, apagones controlados y trabajo obligatorio.
+- Faciones al límite provocan sabotajes, deserciones y paros laborales.
+- Eventos internos con decisiones: averías, incendios, brotes, conflictos entre facciones, huelgas, llegadas por radio y asaltos a la puerta.
+
+### Exploración (el yermo)
+- 5 zonas: Bosque, Lago, Ciudad Abandonada, Otros Refugios y Campamento de Saqueadores, con distancia, peligro y botín propios.
+- Encuentros narrativos estilo RPG con opciones reales (pelear, huir, negociar, registrar…); el resultado depende de habilidades y del caballo del Establo (más velocidad y mejor huida).
+
+### Salud y crafteo
+- Padecimientos: herida leve/grave, infección, resfriado, intoxicación, fractura y agotamiento. Sin tratamiento empeoran (p. ej. herida → infección).
+- Curas según el diseño: Vendaje Medicinal (tela + caléndula), Jarabe de Saúco (agua + saúco) y Jarabe Mejorado (con miel), fabricables en el Taller.
+- Un médico asignado a Viviendas trata automáticamente cada mañana si hay medicinas.
+
+### Otros
+- Ciclo día/noche: de 22:00 a 6:00 todos duermen; la superficie es hostil de noche.
+- Diario del refugio con la crónica de tus días.
 
 ## Cómo jugar
 
-1. Sirve el juego con cualquier servidor estático, por ejemplo:
-   - `npx serve .`
-   - o `python3 -m http.server 8000`
-2. Abre `http://localhost:8000` en el navegador.
-3. Haz clic en un superviviente del panel izquierdo para seleccionarlo y haz clic en una sala del refugio para asignarle una tarea (trabajar o descansar).
-4. Usa el botón de cada tarjeta para enviar al superviviente de expedición. Con la exploradora el riesgo es menor y el botín mayor.
-5. Controles superiores: pausa y velocidad (1× / 3×).
+1. Sirve el juego con cualquier servidor estático: `npx serve .` o `python3 -m http.server 8000`.
+2. Abre `http://localhost:8000`.
+3. Selecciona un superviviente (panel izquierdo o clic en el refugio) y haz clic en una sala para asignarle tarea (trabajar, descansar o estudiar).
+4. Pestaña **Refugio**: construir y mejorar salas. **Gobierno**: decretos y facciones. **Taller**: medicinas. **Yermo**: enviar expediciones. **Diario**: crónica.
+5. Los eventos y encuentros abren ventanas de decisión que pausan el juego.
+6. Controles: pausa y velocidad 1×/3×.
 
 ## Tecnología
 
 - JavaScript pánico (ES modules) + Canvas 2D, sin dependencias ni build.
-- Pensado para empaquetarse después como app con **Capacitor** (Android/iOS) o **Electron** (escritorio).
+- Preparado para empaquetarse como app con **Capacitor** (Android/iOS) o **Electron** (escritorio).
 
-## Hoja de ruta
+## Pruebas
 
-- [ ] Construcción y mejora de salas (nuevos niveles del refugio)
-- [ ] Sistema de crafting en el taller
-- [ ] Más supervivientes, personalidad y decisiones morales
-- [ ] Mapa de exploración por distritos con encuentros
-- [ ] Invasiones, enfermos, temporada de invierno
+Simulación headless en Node (`node --check` + scripts de simulación de 10 días con decisiones automáticas): producción de energía con combustible, agua y comida estables, expediciones con encuentros y botín, progresión de enfermedades y reacciones de facciones.
+
+## Hoja de ruta (próximas iteraciones)
+
+- [ ] Correccional operativo: encarcelar/juzgar moradores
+- [ ] Radio: propaganda, comercio y diplomacia con otros refugios
+- [ ] Armas y armaduras para expediciones
+- [ ] Pandemias y cuarentenas
+- [ ] Arco narrativo del anterior Administrador
 - [ ] Guardado y carga de partida
-- [ ] Sprites y arte final
+- [ ] Sprites y dirección de arte final (vista lateral completa del refugio)

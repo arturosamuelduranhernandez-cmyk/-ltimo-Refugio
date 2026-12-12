@@ -1,6 +1,10 @@
-import { state } from './state.js';
-import { statusOf, sendExpedition, assignToRoom } from './sim.js';
+import { state, roomType, condLabel } from './state.js';
+import {
+  sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft,
+  treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
+} from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
+import { ROOM_TYPES, FACTIONS, DECREES, CONDITIONS, RECIPES, ZONES, RESOURCES, SKILLS } from './data.js';
 
 const barDefs = [
   { key: 'salud', label: 'Vida', cls: 'vida' },
@@ -10,9 +14,47 @@ const barDefs = [
   { key: 'moral', label: 'Moral', cls: 'moral' },
 ];
 
-const refs = new Map();
+const TABS = [
+  { id: 'refugio', name: '🏠 Refugio' },
+  { id: 'gobierno', name: '🏛️ Gobierno' },
+  { id: 'taller', name: '🔨 Taller' },
+  { id: 'yermo', name: '🧭 Yermo' },
+  { id: 'diario', name: '📖 Diario' },
+];
+
+let activeTab = 'refugio';
 let lastLogVersion = -1;
 let lastRoster = '';
+const cardRefs = new Map();
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function fmtCost(cost) {
+  return Object.entries(cost).map(([res, amount]) => `${amount} ${iconOf(res)}`).join(' · ');
+}
+
+function iconOf(resId) {
+  const r = RESOURCES.find(x => x.id === resId);
+  return r ? r.icon : resId;
+}
+
+export function statusOfLocal(s) {
+  if (s.exp) {
+    const zone = ZONES.find(z => z.id === s.exp.zoneId);
+    const phases = { ida: 'Viajando a', zona: 'Explorando', vuelta: 'Volviendo de' };
+    return `${phases[s.exp.phase]} ${zone.name} (${Math.ceil(s.exp.hoursLeft)} h)${s.exp.horse ? ' 🐎' : ''}`;
+  }
+  if (s.task.type === 'dormir') return 'Durmiendo 😴';
+  if (s.task.type === 'descansar') return 'Descansando';
+  if (s.task.type === 'estudiar') return `Estudiando (${Math.round(s.training || 0)}%)`;
+  const def = roomType(s.task.roomId);
+  return def ? `Trabajando en ${def.name}` : 'Sin tarea';
+}
 
 export function initUI(canvas) {
   const panel = document.getElementById('panel');
@@ -20,12 +62,46 @@ export function initUI(canvas) {
     const card = e.target.closest('.survivor-card');
     if (!card) return;
     const id = Number(card.dataset.id);
-    if (e.target.closest('button.exp-btn')) {
-      const s = state.survivors.find(x => x.id === id);
-      if (s && !s.exp && !s.dead) sendExpedition(s);
+    const s = state.survivors.find(x => x.id === id);
+    if (!s) return;
+    const treatBtn = e.target.closest('button.treat-btn');
+    if (treatBtn) {
+      treatCondition(s, treatBtn.dataset.cond);
+      return;
+    }
+    const expBtn = e.target.closest('button.exp-btn');
+    if (expBtn) {
+      document.querySelector('[data-tab="yermo"]').click();
+      state.selected = id;
       return;
     }
     state.selected = state.selected === id ? null : id;
+  });
+
+  const tabs = document.getElementById('tabs');
+  tabs.addEventListener('click', e => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
+    renderTab();
+  });
+
+  const tabBody = document.getElementById('tab-body');
+  tabBody.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn || btn.disabled) return;
+    const { action, id } = btn.dataset;
+    if (action === 'build') buildRoom(id);
+    else if (action === 'upgrade') upgradeRoom(id);
+    else if (action === 'decree') toggleDecree(id);
+    else if (action === 'craft') craft(id);
+    else if (action === 'exped') {
+      const s = state.survivors.find(x => x.id === state.selected);
+      if (s) sendExpedition(s, id);
+      else addSystemHint('Selecciona primero un superviviente en el panel izquierdo.');
+    }
+    renderTab();
   });
 
   canvas.addEventListener('click', e => {
@@ -37,12 +113,32 @@ export function initUI(canvas) {
       state.selected = hit.id;
       return;
     }
-    if (state.selected == null) return;
+    const roomId = roomAt(px, py);
+    if (!roomId) return;
+    state.selectedRoom = roomId;
     const s = state.survivors.find(x => x.id === state.selected && !x.dead);
-    if (!s || s.exp) return;
-    const room = roomAt(px, py);
-    if (!room) return;
-    assignToRoom(s, room.id);
+    if (s && !s.exp) assignToRoom(s, roomId);
+    if (activeTab !== 'refugio') {
+      activeTab = 'refugio';
+      document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === 'refugio'));
+    }
+    renderTab();
+  });
+
+  const modal = document.getElementById('modal');
+  modal.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-modal]');
+    if (!btn) return;
+    const { modal: kind, idx } = btn.dataset;
+    if (kind === 'option') {
+      const m = state.modal;
+      if (!m) return;
+      if (m.kind === 'encuentro') chooseEncounterOption(Number(idx));
+      else chooseEventOption(Number(idx));
+    } else if (kind === 'close') {
+      closeModal();
+    }
+    renderModal();
   });
 
   const btnPause = document.getElementById('btn-pause');
@@ -61,85 +157,291 @@ function setSpeed(v) {
   document.getElementById('btn-speed3').classList.toggle('active', v === 3);
 }
 
+function addSystemHint(text) {
+  const hint = document.getElementById('hint');
+  hint.textContent = text;
+  setTimeout(() => { hint.textContent = defaultHint(); }, 4000);
+}
+
+function defaultHint() {
+  return 'Selecciona un superviviente (panel o refugio) y haz clic en una sala para asignarle tarea. La pestaña Yermo envía expediciones.';
+}
+
 function buildCards() {
   const panel = document.getElementById('panel');
   panel.innerHTML = '';
-  refs.clear();
+  cardRefs.clear();
   for (const s of state.survivors) {
-    const card = document.createElement('div');
-    card.className = 'survivor-card';
+    const card = el('div', 'survivor-card');
     card.dataset.id = String(s.id);
+    if (s.dead) card.classList.add('dead');
 
-    const title = document.createElement('h3');
-    title.textContent = `${s.name}`;
+    const title = el('h3', null, s.name);
     title.style.color = s.color;
-    const role = document.createElement('div');
-    role.className = 'role';
-    role.textContent = s.role + (s.dead ? ' · ☠️ Fallecido' : '');
+    const role = el('div', 'role', `${s.role} · ${skillNames(s)}` + (s.dead ? ' · ☠️ Fallecido' : ''));
     card.append(title, role);
 
     const bars = {};
     for (const b of barDefs) {
-      const row = document.createElement('div');
-      row.className = `bar ${b.cls}`;
-      const label = document.createElement('label');
-      label.textContent = b.label;
-      const track = document.createElement('div');
-      track.className = 'track';
-      const fill = document.createElement('div');
-      fill.className = 'fill';
+      const row = el('div', `bar ${b.cls}`);
+      row.append(el('label', null, b.label));
+      const track = el('div', 'track');
+      const fill = el('div', 'fill');
       track.appendChild(fill);
-      row.append(label, track);
+      row.appendChild(track);
       card.appendChild(row);
       bars[b.key] = fill;
     }
 
-    const status = document.createElement('div');
-    status.className = 'status';
+    const condChips = el('div', 'cond-chips');
+    card.appendChild(condChips);
+
+    const status = el('div', 'status');
     card.appendChild(status);
 
     if (!s.dead) {
-      const btn = document.createElement('button');
-      btn.className = 'exp-btn';
+      const btn = el('button', 'exp-btn');
       card.appendChild(btn);
-      refs.set(s.id, { card, bars, status, btn });
+      cardRefs.set(s.id, { card, bars, condChips, status, btn });
     } else {
-      refs.set(s.id, { card, bars, status, btn: null });
+      cardRefs.set(s.id, { card, bars, condChips, status, btn: null });
     }
     panel.appendChild(card);
   }
 }
 
+function skillNames(s) {
+  return [s.skill, ...(s.extraSkills || [])].map(k => (SKILLS[k] ? SKILLS[k].name : k)).join(', ');
+}
+
 function refreshCards() {
   for (const s of state.survivors) {
-    const ref = refs.get(s.id);
+    const ref = cardRefs.get(s.id);
     if (!ref) continue;
     ref.card.classList.toggle('selected', state.selected === s.id);
     for (const b of barDefs) ref.bars[b.key].style.width = `${Math.round(s[b.key])}%`;
-    ref.status.textContent = s.dead ? '' : statusOf(s);
+    ref.condChips.innerHTML = '';
+    for (const c of s.conditions) {
+      const def = CONDITIONS[c.id];
+      const chip = el('span', 'cond-chip', `${def ? def.icon : '❓'} ${condLabel(c.id)}`);
+      chip.title = def ? `${def.name}: eficiencia ×${def.eff}` : '';
+      ref.condChips.appendChild(chip);
+      if (def && def.treat && state.resources[def.treat] > 0 && !s.dead) {
+        const btn = el('button', 'treat-btn', `Curar (${iconOf(def.treat)})`);
+        btn.dataset.cond = c.id;
+        ref.condChips.appendChild(btn);
+      }
+    }
+    ref.status.textContent = s.dead ? '' : statusOfLocal(s);
     if (ref.btn) {
-      ref.btn.disabled = !!s.exp;
-      ref.btn.textContent = s.exp ? `Expedición (${Math.ceil(s.exp.hoursLeft)} h)` : 'Enviar a expedición (6 h)';
+      ref.btn.disabled = !!s.exp || s.conditions.some(c => c.id === 'fractura');
+      ref.btn.textContent = s.exp ? 'De expedición…' : 'Enviar a explorar (ver Yermo)';
     }
   }
+}
+
+function renderTab() {
+  const body = document.getElementById('tab-body');
+  body.innerHTML = '';
+  if (activeTab === 'refugio') renderRefugio(body);
+  else if (activeTab === 'gobierno') renderGobierno(body);
+  else if (activeTab === 'taller') renderTaller(body);
+  else if (activeTab === 'yermo') renderYermo(body);
+  else if (activeTab === 'diario') renderDiario(body);
+}
+
+function renderRefugio(body) {
+  const energy = energyBalance();
+  const info = el('div', 'tab-note', `⚡ Producción ${Math.round(energy.supply)}/día · Consumo ${Math.round(energy.demand)}/día · Reserva ${Math.floor(state.resources.energia)} · 🐎 Caballos libres: ${freeHorses()}`);
+  body.appendChild(info);
+
+  for (const room of Object.values(state.rooms)) {
+    const def = roomType(room.id);
+    const box = el('div', 'room-row');
+    const head = el('div', 'room-head');
+    head.append(el('span', null, `${def.icon} ${def.name}`), el('span', 'room-level', `Nv ${room.level}`));
+    box.appendChild(head);
+    const detail = [];
+    if (def.produces) detail.push(`Produce: ${Object.entries(def.produces).map(([r, rates]) => `${rates[room.level - 1]}/día ${iconOf(r)}`).join(', ')}`);
+    if (def.energiaUse) detail.push(`Consumo: ${def.energiaUse * room.level} ⚡/día`);
+    if (def.consumes) detail.push(`Gasta: ${def.consumes.combustible[room.level - 1]} ⛽/día`);
+    if (def.capacity) detail.push(`Literas: ${def.capacity[room.level - 1]}`);
+    if (def.defense) detail.push(`Defensa: ${def.defense[room.level - 1]}`);
+    if (def.horses) detail.push(`Caballos: ${def.horses[room.level - 1]}`);
+    if (def.cells) detail.push(`Celdas: ${def.cells[room.level - 1]}`);
+    if (def.trainSpeed) detail.push(`Formación ×${def.trainSpeed[room.level - 1]}`);
+    box.appendChild(el('div', 'room-detail', detail.join(' · ') + (room.broken ? ' · ⚠ AVERIADA' : '')));
+    if (room.level < 3) {
+      const btn = el('button', null, `Mejorar a Nv ${room.level + 1} (${fmtCost(def.upgradeCost[room.level - 1])})`);
+      btn.dataset.action = 'upgrade';
+      btn.dataset.id = room.id;
+      box.appendChild(btn);
+    }
+    body.appendChild(box);
+  }
+
+  const unbuilt = ROOM_TYPES.filter(d => d.buildable && !state.rooms[d.id]);
+  if (unbuilt.length) {
+    body.appendChild(el('h3', 'tab-sub', 'Construir nuevas salas'));
+    for (const def of unbuilt) {
+      const box = el('div', 'room-row');
+      box.appendChild(el('div', 'room-head', `${def.icon} ${def.name}`));
+      box.appendChild(el('div', 'room-detail', `Coste: ${fmtCost(def.buildCost)}`));
+      const btn = el('button', null, `Construir (${fmtCost(def.buildCost)})`);
+      btn.dataset.action = 'build';
+      btn.dataset.id = def.id;
+      box.appendChild(btn);
+      body.appendChild(box);
+    }
+  }
+}
+
+function renderGobierno(body) {
+  body.appendChild(el('div', 'tab-note', 'Decretos de la Oficina del Administrador. Cada uno tiene precio social: observa las facciones.'));
+  for (const d of DECREES) {
+    const box = el('div', 'room-row');
+    const active = !!state.decrees[d.id];
+    box.appendChild(el('div', 'room-head', `${d.icon} ${d.name}`));
+    box.appendChild(el('div', 'room-detail', d.desc));
+    const btn = el('button', active ? 'decree-active' : '', active ? 'Revocar decreto' : 'Activar decreto');
+    btn.dataset.action = 'decree';
+    btn.dataset.id = d.id;
+    box.appendChild(btn);
+    body.appendChild(box);
+  }
+  body.appendChild(el('h3', 'tab-sub', 'Facciones internas'));
+  for (const f of FACTIONS) {
+    const val = Math.round(state.factions[f.id] || 50);
+    const row = el('div', 'faction-row');
+    row.append(el('span', 'faction-name', `${f.icon} ${f.name}`));
+    const track = el('div', 'track');
+    const fill = el('div', 'fill');
+    fill.style.width = `${val}%`;
+    fill.style.background = val < 20 ? '#c0554d' : f.color;
+    track.appendChild(fill);
+    row.appendChild(track);
+    row.appendChild(el('span', 'faction-val', `${val}`));
+    body.appendChild(row);
+  }
+  const worst = FACTIONS.filter(f => (state.factions[f.id] || 50) < 20);
+  if (worst.length) {
+    body.appendChild(el('div', 'tab-warning', `⚠ ${worst.map(f => f.name).join(', ')} están al límite: huelgas, sabotajes y deserciones amenazan.`));
+  }
+}
+
+function renderTaller(body) {
+  if (!state.rooms.taller) {
+    body.appendChild(el('div', 'tab-note', 'Necesitas construir un Taller en la pestaña Refugio para fabricar medicinas.'));
+  }
+  for (const r of RECIPES) {
+    const box = el('div', 'room-row');
+    box.appendChild(el('div', 'room-head', `${r.icon} ${r.name}`));
+    box.appendChild(el('div', 'room-detail', `Coste: ${fmtCost(r.cost)} · En almacén: ${state.resources[r.id] || 0}`));
+    const btn = el('button', null, 'Fabricar');
+    btn.dataset.action = 'craft';
+    btn.dataset.id = r.id;
+    btn.disabled = !state.rooms.taller || state.rooms.taller.broken;
+    box.appendChild(btn);
+    body.appendChild(box);
+  }
+  body.appendChild(el('h3', 'tab-sub', 'Botiquín y tratamientos'));
+  body.appendChild(el('div', 'tab-note', 'Vendaje Medicinal: heridas y fracturas. Jarabe de Saúco: resfriados e intoxicaciones. Jarabe Mejorado: infecciones.'));
+}
+
+function renderYermo(body) {
+  const sel = state.survivors.find(s => s.id === state.selected && !s.dead);
+  body.appendChild(el('div', 'tab-note', sel ? `Explorador seleccionado: ${sel.name} (${sel.role}).` : 'Selecciona un superviviente en el panel izquierdo para enviarlo a explorar.'));
+  for (const z of ZONES) {
+    const box = el('div', 'room-row');
+    box.appendChild(el('div', 'room-head', `${z.icon} ${z.name}`));
+    box.appendChild(el('div', 'room-detail', `${z.desc} · Distancia: ${z.dist} h · Peligro: ${'☠️'.repeat(Math.max(1, Math.round(z.danger * 5)))}`));
+    const btn = el('button', null, `Enviar expedición (${z.dist} h)`);
+    btn.dataset.action = 'exped';
+    btn.dataset.id = z.id;
+    btn.disabled = !sel || !!sel.exp || sel.conditions.some(c => c.id === 'fractura');
+    box.appendChild(btn);
+    body.appendChild(box);
+  }
+  const out = state.survivors.filter(s => s.exp);
+  if (out.length) {
+    body.appendChild(el('h3', 'tab-sub', 'Expediciones en curso'));
+    for (const s of out) {
+      body.appendChild(el('div', 'tab-note', `🧭 ${s.name}: ${statusOfLocal(s)}`));
+    }
+  }
+}
+
+function renderDiario(body) {
+  const list = el('ul', 'tab-log');
+  for (const entry of state.log.slice(0, 25)) {
+    const li = el('li');
+    const when = el('span', 'when', `Día ${entry.day} · ${String(Math.floor(entry.time)).padStart(2, '0')}:${String(Math.floor((entry.time % 1) * 60)).padStart(2, '0')}`);
+    li.appendChild(when);
+    li.appendChild(document.createTextNode(entry.msg));
+    list.appendChild(li);
+  }
+  body.appendChild(list);
 }
 
 function refreshLog() {
   if (state.logVersion === lastLogVersion) return;
   lastLogVersion = state.logVersion;
-  const list = document.getElementById('log');
-  list.innerHTML = '';
-  for (const entry of state.log.slice(0, 12)) {
-    const li = document.createElement('li');
-    const when = document.createElement('span');
-    when.className = 'when';
-    const h = Math.floor(entry.time);
-    const m = Math.floor((entry.time - h) * 60);
-    when.textContent = `Día ${entry.day} · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    li.appendChild(when);
-    li.appendChild(document.createTextNode(entry.msg));
-    list.appendChild(li);
+  if (activeTab === 'diario') renderTab();
+}
+
+function renderModal() {
+  const wrap = document.getElementById('modal');
+  const m = state.modal;
+  if (!m) {
+    wrap.classList.add('hidden');
+    wrap.innerHTML = '';
+    return;
   }
+  wrap.classList.remove('hidden');
+  wrap.innerHTML = '';
+  const box = el('div', 'modal-box');
+  if (m.kind === 'encuentro') {
+    const s = state.survivors.find(x => x.id === m.survivorId);
+    const zone = ZONES.find(z => z.id === m.zoneId);
+    box.appendChild(el('div', 'modal-kicker', `Exploración · ${zone ? zone.name : ''} · ${s ? s.name : ''}`));
+    box.appendChild(el('h2', null, m.enc.title));
+    box.appendChild(el('p', 'modal-text', m.enc.text));
+    if (m.stage === 'choice') {
+      const opts = el('div', 'modal-options');
+      m.enc.options.forEach((o, i) => {
+        const btn = el('button', null, o.label);
+        btn.dataset.modal = 'option';
+        btn.dataset.idx = String(i);
+        opts.appendChild(btn);
+      });
+      box.appendChild(opts);
+    } else {
+      box.appendChild(el('p', 'modal-result', m.resultText));
+      const btn = el('button', 'modal-continue', 'Continuar');
+      btn.dataset.modal = 'close';
+      box.appendChild(btn);
+    }
+  } else {
+    box.appendChild(el('div', 'modal-kicker', 'Refugio · Decisiones del Administrador'));
+    box.appendChild(el('h2', null, `${m.ev.icon} ${m.ev.title}`));
+    box.appendChild(el('p', 'modal-text', m.ev.text));
+    if (m.stage === 'choice') {
+      const opts = el('div', 'modal-options');
+      m.ev.options.forEach((o, i) => {
+        const btn = el('button', null, o.label);
+        btn.dataset.modal = 'option';
+        btn.dataset.idx = String(i);
+        opts.appendChild(btn);
+      });
+      box.appendChild(opts);
+    } else {
+      box.appendChild(el('p', 'modal-result', m.resultText));
+      const btn = el('button', 'modal-continue', 'Continuar');
+      btn.dataset.modal = 'close';
+      box.appendChild(btn);
+    }
+  }
+  wrap.appendChild(box);
 }
 
 export function refreshUI() {
@@ -149,9 +451,33 @@ export function refreshUI() {
     buildCards();
   }
   document.getElementById('clock').textContent = clockText();
-  document.getElementById('res-comida').textContent = Math.floor(state.resources.comida);
-  document.getElementById('res-agua').textContent = Math.floor(state.resources.agua);
-  document.getElementById('res-materiales').textContent = Math.floor(state.resources.materiales);
+  for (const r of RESOURCES) {
+    const node = document.getElementById(`res-${r.id}`);
+    if (node) node.textContent = Math.floor(state.resources[r.id] || 0);
+  }
   refreshCards();
   refreshLog();
+  renderModal();
 }
+
+export function buildHudResources() {
+  const wrap = document.querySelector('.hud-res');
+  wrap.innerHTML = '';
+  for (const r of RESOURCES) {
+    const span = el('span', null, `${r.icon} `);
+    const b = el('b', null, '0');
+    b.id = `res-${r.id}`;
+    span.title = r.name;
+    span.appendChild(b);
+    wrap.appendChild(span);
+  }
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  for (const t of TABS) {
+    const btn = el('button', t.id === activeTab ? 'active' : '', t.name);
+    btn.dataset.tab = t.id;
+    tabs.appendChild(btn);
+  }
+}
+
+export { statusOfLocal as statusOf };

@@ -1,164 +1,600 @@
-import { state, addLog, isNight, roomById } from './state.js';
+import { state, addLog, roomType, isNight, helpers } from './state.js';
+import {
+  HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS,
+} from './data.js';
 
-const EAT_FOOD_RATE = 1.5 / 24;
-const DRINK_WATER_RATE = 2 / 24;
+Object.assign(state, helpers);
 
+const EAT_RATE = 1.5 / 24;
+const DRINK_RATE = 2 / 24;
 const HUNGER_RATE = 100 / 48;
 const THIRST_RATE = 100 / 36;
 const FATIGUE_AWAKE = 100 / 32;
 const FATIGUE_SLEEP = -100 / 8;
 
-const PRODUCTION_PER_DAY = { cocina: 4, taller: 3, deposito: 4 };
-
-const EXPEDITION_HOURS = 6;
-const LOOT_BASE = 3;
-const LOOT_VAR = 4;
-
-const EVENTS = [
-  { msg: 'Llueve sobre la ciudad. Recolectáis agua de la lona del techo.', fx: () => { state.resources.agua += 3; } },
-  { msg: 'Ruidos metálicos en la superficie. Nadie cierra los ojos.', fx: () => { state.survivors.forEach(s => { s.moral = Math.max(0, s.moral - 8); }); } },
-  { msg: 'Una rata ha destrozado un saco de provisiones.', fx: () => { state.resources.comida = Math.max(0, state.resources.comida - 2); } },
-  { msg: 'Alguien golpea la escotilla pidiendo ayuda. No abrís.', fx: () => { state.survivors.forEach(s => { s.moral = Math.max(0, s.moral - 5); }); } },
-  { msg: 'El viento arrastra un olor extraño. Cerráis las rejillas.', fx: () => {} },
-  { msg: 'Entre los escombros de la escalera encontráis algunos materiales útiles.', fx: () => { state.resources.materiales += 2; } },
-];
-
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
-function productivity(s, roomId) {
-  let p = 1;
-  if (s.bonus === roomId) p *= 1.5;
-  if (s.fatiga > 80 || s.hambre > 70) p *= 0.5;
-  if (s.sed > 80) p *= 0.75;
-  if (s.moral < 25) p *= 0.75;
-  return p;
+export function activeDecrees() {
+  return DECREES.filter(d => state.decrees[d.id]);
 }
 
-function consume(s, dtH) {
+function decreeValue(key, fallback) {
+  let v = fallback;
+  for (const d of activeDecrees()) {
+    if (typeof d[key] === 'number') v *= d[key];
+  }
+  return v;
+}
+
+function conditionEff(s) {
+  let eff = 1;
+  for (const c of s.conditions) {
+    const def = CONDITIONS[c.id];
+    if (def) eff *= def.eff;
+  }
+  return Math.max(0.2, eff);
+}
+
+function workerFactor(s, roomId) {
+  let f = 1;
+  const skill = SKILLS[s.skill];
+  if (skill && skill.rooms.includes(roomId)) f *= 1.5;
+  f *= conditionEff(s);
+  if (s.fatiga > 80 || s.hambre > 70) f *= 0.5;
+  if (s.sed > 80) f *= 0.75;
+  if (s.moral < 25) f *= 0.7;
+  return f;
+}
+
+export function roomWorkers(roomId) {
+  return state.survivors.filter(s => !s.dead && !s.exp && s.task.roomId === roomId && s.task.type === 'trabajar');
+}
+
+function prodMultiplier() {
+  let m = decreeValue('prodMul', 1);
+  if (state.prodPenaltyHours > 0) m *= 0.6;
+  return m;
+}
+
+export function energyBalance() {
+  const gen = state.rooms.generador;
+  const genDef = gen ? roomType('generador') : null;
+  let supply = 0;
+  let fuelUse = 0;
+  if (gen && genDef && !gen.broken) {
+    const lvl = gen.level - 1;
+    supply = genDef.produces.energia[lvl];
+    fuelUse = genDef.consumes.combustible[lvl];
+    if (state.resources.combustible < fuelUse) {
+      supply *= state.resources.combustible > 0 ? 0.4 : 0;
+    }
+  }
+  let demand = 0;
+  for (const room of Object.values(state.rooms)) {
+    const def = roomType(room.id);
+    if (def && def.energiaUse) demand += def.energiaUse * room.level;
+  }
+  demand *= decreeValue('energiaMul', 1);
+  return { supply, demand, fuelUse };
+}
+
+function tickEnergy(dtH) {
+  const { supply, demand, fuelUse } = energyBalance();
+  const gen = state.rooms.generador;
+  if (gen && !gen.broken && fuelUse > 0) {
+    const used = Math.min(state.resources.combustible, fuelUse * (dtH / 24));
+    state.resources.combustible -= used;
+    state.resources.energia = clamp(state.resources.energia + (supply * dtH) / 24, 0, 200);
+  }
+  const drain = (demand * dtH) / 24;
+  if (state.resources.energia >= drain) {
+    state.resources.energia -= drain;
+    return 1;
+  }
+  state.resources.energia = 0;
+  return 0.4;
+}
+
+function roomOutput(room, poweredFactor, dtH) {
+  const def = roomType(room.id);
+  if (!def || !def.produces || room.broken) return {};
+  const out = {};
+  const lvl = room.level - 1;
+  for (const [res, rates] of Object.entries(def.produces)) {
+    if (res === 'energia') continue;
+    let amount = rates[lvl];
+    {
+      const factors = roomWorkers(room.id).map(w => workerFactor(w, room.id));
+      const workerPower = factors.reduce((a, b) => a + b, 0);
+      if (workerPower <= 0) {
+        out[res] = 0;
+        continue;
+      }
+      amount *= Math.min(2, 0.5 + 0.5 * workerPower);
+      if (def.powered) amount *= poweredFactor;
+      if (room.dirty) amount *= 0.5;
+      amount *= prodMultiplier();
+    }
+    out[res] = (amount * dtH) / 24;
+  }
+  return out;
+}
+
+function tickRooms(dtH, poweredFactor) {
+  for (const room of Object.values(state.rooms)) {
+    const def = roomType(room.id);
+    if (!def) continue;
+    const out = roomOutput(room, poweredFactor, dtH);
+    for (const [res, amount] of Object.entries(out)) {
+      state.resources[res] = (state.resources[res] || 0) + amount;
+    }
+    if (def.uses) {
+      for (const [res, rate] of Object.entries(def.uses)) {
+        state.resources[res] = Math.max(0, (state.resources[res] || 0) - rate * room.level * (dtH / 24));
+      }
+    }
+  }
+}
+
+function moralBonus() {
+  let bonus = 0;
+  for (const room of Object.values(state.rooms)) {
+    const def = roomType(room.id);
+    if (def && def.moralBonus) bonus += def.moralBonus[room.level - 1];
+  }
+  return bonus;
+}
+
+function tickSurvivorNeeds(s, dtH) {
+  const comidaMul = decreeValue('comidaMul', 1);
   if (s.hambre > 20 && state.resources.comida > 0) {
-    state.resources.comida = Math.max(0, state.resources.comida - EAT_FOOD_RATE * dtH);
+    state.resources.comida = Math.max(0, state.resources.comida - EAT_RATE * comidaMul * dtH);
     s.hambre = clamp(s.hambre - (200 / 24) * dtH, 0, 100);
   }
   if (s.sed > 20 && state.resources.agua > 0) {
-    state.resources.agua = Math.max(0, state.resources.agua - DRINK_WATER_RATE * dtH);
+    state.resources.agua = Math.max(0, state.resources.agua - DRINK_RATE * dtH);
     s.sed = clamp(s.sed - (250 / 24) * dtH, 0, 100);
   }
   s.hambre = clamp(s.hambre + HUNGER_RATE * dtH, 0, 100);
   s.sed = clamp(s.sed + THIRST_RATE * dtH, 0, 100);
-  if (s.hambre >= 100) s.salud = clamp(s.salud - (6 / 24) * dtH, 0, 100);
-  if (s.sed >= 100) s.salud = clamp(s.salud - (8 / 24) * dtH, 0, 100);
-  if (s.hambre < 50 && s.sed < 50 && s.fatiga < 70) s.salud = clamp(s.salud + (2 / 24) * dtH, 0, 100);
-}
 
-function applyTask(s, dtH) {
   if (s.task.type === 'dormir') {
     s.fatiga = clamp(s.fatiga + FATIGUE_SLEEP * dtH, 0, 100);
-    return;
-  }
-  if (s.task.type === 'descansar') {
+  } else if (s.task.type === 'descansar') {
     s.fatiga = clamp(s.fatiga + FATIGUE_SLEEP * 0.4 * dtH, 0, 100);
-    s.moral = clamp(s.moral + 3 * dtH, 0, 100);
+  } else if (s.task.type === 'trabajar') {
+    s.fatiga = clamp(s.fatiga + FATIGUE_AWAKE * dtH, 0, 100);
+    if (s.fatiga >= 99) helpers.addCondition(s, 'agotamiento');
+  }
+
+  let moral = 0;
+  moral -= decreeValue('moralDrain', 0) * (dtH / 24) * 3;
+  moral += (moralBonus() * dtH) / 24;
+  if (s.hambre > 70 || s.sed > 70) moral -= 2 * dtH;
+  if (s.salud < 40) moral -= 1 * dtH;
+  if (state.resources.energia <= 0.5) moral -= 0.5 * dtH;
+  s.moral = clamp(s.moral + moral, 0, 100);
+
+  let health = 0;
+  if (s.hambre >= 100) health -= (6 / 24) * dtH;
+  if (s.sed >= 100) health -= (8 / 24) * dtH;
+  const raciones = state.decrees.raciones ? 2 : 0;
+  const drains = s.conditions.reduce((a, c) => a + (CONDITIONS[c.id] ? CONDITIONS[c.id].drain : 0), 0);
+  health -= ((drains + raciones) / 24) * dtH;
+  if (!s.conditions.length && s.hambre < 50 && s.sed < 50 && s.fatiga < 70) health += (3 / 24) * dtH;
+  s.salud = clamp(s.salud + health, 0, 100);
+}
+
+function tickConditions(s, dtH) {
+  const resting = s.task.type === 'dormir' || s.task.type === 'descansar';
+  for (const c of [...s.conditions]) {
+    const def = CONDITIONS[c.id];
+    if (c.id === 'agotamiento') {
+      if (resting) c.hours += dtH * 3;
+      if (c.hours >= 24) {
+        s.conditions = s.conditions.filter(x => x !== c);
+        addLog(`${s.name} se ha recuperado del agotamiento.`);
+      }
+      continue;
+    }
+    c.hours += dtH;
+    if (def && def.worsenAfter > 0 && c.hours >= def.worsenAfter && def.worsensTo) {
+      s.conditions = s.conditions.filter(x => x !== c);
+      helpers.addCondition(s, def.worsensTo);
+      addLog(`La situación de ${s.name} ha empeorado.`);
+    }
+  }
+}
+
+function tickTraining(s, dtH) {
+  const uni = state.rooms.universidad;
+  if (!uni || uni.broken) return;
+  const def = roomType('universidad');
+  s.training = (s.training || 0) + dtH * (100 / 60) * def.trainSpeed[uni.level - 1];
+  if (s.training >= 100) {
+    const owned = [s.skill, ...(s.extraSkills || [])];
+    const options = Object.keys(SKILLS).filter(k => !owned.includes(k));
+    if (options.length) {
+      const skill = options[Math.floor(Math.random() * options.length)];
+      s.extraSkills = [...(s.extraSkills || []), skill];
+      addLog(`${s.name} ha aprendido ${SKILLS[skill].name} en la Universidad.`);
+    }
+    s.training = null;
+  }
+}
+
+function medicMorningCheck() {
+  const medic = state.survivors.find(s => !s.dead && !s.exp && s.skill === 'medico' && s.task.roomId === 'viviendas');
+  if (!medic) return;
+  for (const s of state.survivors) {
+    if (s.dead || !s.conditions.length) continue;
+    const cond = s.conditions.find(c => CONDITIONS[c.id] && CONDITIONS[c.id].treat);
+    if (cond && state.resources[CONDITIONS[cond.id].treat] > 0) {
+      treatCondition(s, cond.id, medic);
+      return;
+    }
+  }
+}
+
+export function treatCondition(s, condId, byWhom) {
+  const cond = s.conditions.find(c => c.id === condId);
+  if (!cond) return;
+  const def = CONDITIONS[condId];
+  if (!def || !def.treat) return;
+  if ((state.resources[def.treat] || 0) <= 0) return;
+  state.resources[def.treat] -= 1;
+  s.conditions = s.conditions.filter(c => c.id !== condId);
+  addLog(`${byWhom ? byWhom.name : 'El botiquín'} ha tratado a ${s.name}: ${def.name}.`);
+}
+
+export function craft(recipeId) {
+  const recipe = RECIPES.find(r => r.id === recipeId);
+  if (!recipe) return;
+  if (!state.rooms.taller || state.rooms.taller.broken) {
+    addLog('Necesitas un Taller operativo para fabricar.');
     return;
   }
-  const room = roomById(s.task.roomId);
-  if (!room || !room.produces) return;
-  const gain = (PRODUCTION_PER_DAY[room.id] / 24) * dtH * productivity(s, room.id);
-  state.resources[room.produces] += gain;
+  for (const [res, amount] of Object.entries(recipe.cost)) {
+    if ((state.resources[res] || 0) < amount) {
+      addLog(`No hay materiales para fabricar ${recipe.name}.`);
+      return;
+    }
+  }
+  for (const [res, amount] of Object.entries(recipe.cost)) {
+    state.resources[res] -= amount;
+  }
+  state.resources[recipeId] = (state.resources[recipeId] || 0) + 1;
+  addLog(`Fabricado: ${recipe.name}.`);
 }
 
-function morale(s, dtH) {
-  if (s.hambre > 70 || s.sed > 70) s.moral = clamp(s.moral - 2 * dtH, 0, 100);
-  if (s.salud < 40) s.moral = clamp(s.moral - 1 * dtH, 0, 100);
-  if (s.salud < 50) s.moral = clamp(s.moral - 0.5 * dtH, 0, 100);
+export function assignToRoom(s, roomId) {
+  if (s.dead || s.exp || isNight(state.time)) return;
+  const def = roomType(roomId);
+  const room = state.rooms[roomId];
+  if (!def || !room) return;
+  if (!def.job) {
+    addLog(`${def.name} no admite tareas asignables.`);
+    return;
+  }
+  s.task = { type: def.job, roomId };
+  if (def.job === 'estudiar') s.training = s.training || 0;
+  const labels = { trabajar: 'se pone a trabajar', descansar: 'va a descansar', estudiar: 'empieza a estudiar' };
+  addLog(`${s.name} ${labels[def.job]} en ${def.name}.`);
 }
 
-function statusText(s) {
-  if (s.exp) return `De expedición (vuelve en ${Math.ceil(s.exp.hoursLeft)} h)`;
-  if (s.task.type === 'dormir') return 'Durmiendo 😴';
-  if (s.task.type === 'descansar') return 'Descansando en el dormitorio';
-  const room = roomById(s.task.roomId);
-  return room ? `Trabajando en ${room.name}` : 'Sin tarea';
+export function buildRoom(roomId) {
+  const def = roomType(roomId);
+  if (!def || !def.buildable || state.rooms[roomId]) return;
+  for (const [res, amount] of Object.entries(def.buildCost)) {
+    if ((state.resources[res] || 0) < amount) {
+      addLog(`No hay materiales para construir ${def.name}.`);
+      return;
+    }
+  }
+  for (const [res, amount] of Object.entries(def.buildCost)) {
+    state.resources[res] -= amount;
+  }
+  state.rooms[roomId] = { id: roomId, level: 1, broken: false, dirty: false };
+  addLog(`Construido: ${def.name} (nivel 1).`);
 }
 
-export function statusOf(s) {
-  return statusText(s);
+export function upgradeRoom(roomId) {
+  const room = state.rooms[roomId];
+  const def = roomType(roomId);
+  if (!room || !def || room.level >= 3) return;
+  const cost = def.upgradeCost[room.level - 1];
+  for (const [res, amount] of Object.entries(cost)) {
+    if ((state.resources[res] || 0) < amount) {
+      addLog(`No hay materiales para mejorar ${def.name}.`);
+      return;
+    }
+  }
+  for (const [res, amount] of Object.entries(cost)) {
+    state.resources[res] -= amount;
+  }
+  room.level += 1;
+  addLog(`${def.name} mejorada al nivel ${room.level}.`);
 }
 
-export function sendExpedition(s) {
+export function toggleDecree(decreeId) {
+  state.decrees[decreeId] = !state.decrees[decreeId];
+  const decree = DECREES.find(d => d.id === decreeId);
+  addLog(`Decreto ${state.decrees[decreeId] ? 'activado' : 'revocado'}: ${decree.name}.`);
+}
+
+export function freeHorses() {
+  const establo = state.rooms.establo;
+  if (!establo) return 0;
+  const def = roomType('establo');
+  const used = state.survivors.filter(s => s.exp && s.exp.horse).length;
+  return Math.max(0, def.horses[establo.level - 1] - used);
+}
+
+export function sendExpedition(s, zoneId) {
   if (s.exp || s.dead) return;
-  const explorer = s.bonus === 'expedicion';
-  s.exp = { hoursLeft: EXPEDITION_HOURS, explorer };
-  addLog(`${s.name} sale del refugio hacia la ciudad en ruinas.`);
+  const zone = ZONES.find(z => z.id === zoneId);
+  if (!zone) return;
+  if (s.conditions.some(c => c.id === 'fractura')) {
+    addLog(`${s.name} no puede explorar con una fractura.`);
+    return;
+  }
+  const horse = freeHorses() > 0;
+  const travel = zone.dist / (horse ? 2 : 1);
+  s.exp = { zoneId, phase: 'ida', hoursLeft: travel, pendingEncounters: 0, loot: {}, horse };
+  addLog(`${s.name} parte hacia ${zone.name}${horse ? ' a caballo' : ' a pie'}.`);
 }
 
-function finishExpedition(s) {
-  const bonus = s.exp.explorer ? 2 : 0;
-  const risk = s.exp.explorer ? 0.15 : 0.3;
-  const food = LOOT_BASE + Math.floor(Math.random() * LOOT_VAR) + bonus;
-  const water = 2 + Math.floor(Math.random() * LOOT_VAR) + bonus;
-  const materials = LOOT_BASE + Math.floor(Math.random() * LOOT_VAR) + bonus;
-  state.resources.comida += food;
-  state.resources.agua += water;
-  state.resources.materiales += materials;
+function rollLoot(zone) {
+  const loot = {};
+  for (const [res, [min, max]] of Object.entries(zone.loot)) {
+    const amount = randInt(min, max);
+    if (amount > 0) loot[res] = (loot[res] || 0) + amount;
+  }
+  return loot;
+}
+
+function mergeLoot(a, b) {
+  const out = { ...a };
+  for (const [res, amount] of Object.entries(b)) {
+    out[res] = (out[res] || 0) + amount;
+  }
+  return out;
+}
+
+function tickExpedition(s, dtH) {
+  const exp = s.exp;
+  const zone = ZONES.find(z => z.id === exp.zoneId);
+  exp.hoursLeft -= dtH;
+  if (exp.phase === 'ida' && exp.hoursLeft <= 0) {
+    exp.phase = 'zona';
+    exp.pendingEncounters = randInt(2, 3);
+    exp.hoursLeft = 0.5;
+    addLog(`${s.name} llega a ${zone.name}.`);
+    return;
+  }
+  if (exp.phase === 'zona' && exp.hoursLeft <= 0) {
+    if (exp.pendingEncounters > 0) {
+      exp.pendingEncounters -= 1;
+      openEncounter(s, zone);
+      return;
+    }
+    exp.loot = mergeLoot(exp.loot, rollLoot(zone));
+    exp.phase = 'vuelta';
+    exp.hoursLeft = zone.dist / (exp.horse ? 2 : 1);
+    addLog(`${s.name} emprende el regreso desde ${zone.name}.`);
+    return;
+  }
+  if (exp.phase === 'vuelta' && exp.hoursLeft <= 0) {
+    finishExpedition(s, zone);
+  }
+}
+
+function finishExpedition(s, zone) {
+  const exp = s.exp;
+  const parts = [];
+  for (const [res, amount] of Object.entries(exp.loot)) {
+    if (amount > 0) {
+      state.resources[res] = (state.resources[res] || 0) + amount;
+      parts.push(`${amount}× ${res}`);
+    }
+  }
   s.exp = null;
-  s.task = { type: 'descansar', roomId: 'dormitorio' };
+  s.task = { type: 'descansar', roomId: 'viviendas' };
   s.fatiga = clamp(s.fatiga + 40, 0, 100);
-  if (Math.random() < risk) {
-    s.salud = clamp(s.salud - (20 + Math.random() * 15), 0, 100);
-    s.moral = clamp(s.moral - 15, 0, 100);
-    addLog(`${s.name} vuelve con comida, agua y materiales... y una lesión que no mejora el ánimo.`);
+  if (parts.length) {
+    addLog(`${s.name} vuelve de ${zone.name} con: ${parts.join(', ')}.`);
   } else {
-    addLog(`${s.name} vuelve con 🍖${food} 💧${water} 🔩${materials}. ¡Buen saqueo!`);
+    addLog(`${s.name} vuelve de ${zone.name} con las manos vacías.`);
+  }
+  const risk = zone.danger * 0.25 * (exp.horse ? 0.6 : 1) * (s.skill === 'explorador' ? 0.6 : 1);
+  if (Math.random() < risk) {
+    helpers.addCondition(s, 'herida_leve');
+    addLog(`${s.name} vuelve con una torcedura de tanto caminar.`);
+  }
+}
+
+function encounterChanceMod(s, option) {
+  let mod = 0;
+  const label = option.label.toLowerCase();
+  const skills = [s.skill, ...(s.extraSkills || [])];
+  if ((label.includes('pelear') || label.includes('enfrentar') || label.includes('asaltar')) && skills.includes('soldado')) mod += 0.15;
+  if ((label.includes('huir') || label.includes('rodear') || label.includes('retroceder')) && s.exp && s.exp.horse) mod += 0.1;
+  if (skills.includes('explorador')) mod += 0.05;
+  return mod;
+}
+
+function openEncounter(s, zone) {
+  const pool = ENCOUNTERS[zone.id] || [];
+  const enc = pool[Math.floor(Math.random() * pool.length)];
+  state.modal = {
+    kind: 'encuentro',
+    survivorId: s.id,
+    zoneId: zone.id,
+    enc,
+    stage: 'choice',
+    resultText: null,
+  };
+}
+
+export function chooseEncounterOption(optionIdx) {
+  const modal = state.modal;
+  if (!modal || modal.kind !== 'encuentro') return;
+  const s = state.survivors.find(x => x.id === modal.survivorId);
+  const option = modal.enc.options[optionIdx];
+  let outcome;
+  if (option.kind === 'sure') {
+    outcome = option.outcome;
+  } else {
+    const chance = clamp(option.chance + encounterChanceMod(s, option), 0.05, 0.95);
+    outcome = Math.random() < chance ? option.success : option.failure;
+  }
+  if (outcome.loot) {
+    s.exp.loot = mergeLoot(s.exp.loot, outcome.loot);
+  }
+  if (outcome.lootLoss) {
+    for (const [res, amount] of Object.entries(outcome.lootLoss)) {
+      s.exp.loot[res] = Math.max(0, (s.exp.loot[res] || 0) - amount);
+    }
+  }
+  if (outcome.injury) {
+    helpers.addCondition(s, outcome.injury);
+  }
+  modal.resultText = outcome.text;
+  modal.stage = 'result';
+}
+
+export function chooseEventOption(optionIdx) {
+  const modal = state.modal;
+  if (!modal || modal.kind !== 'evento') return;
+  const option = modal.ev.options[optionIdx];
+  modal.resultText = option.fx(state);
+  modal.stage = 'result';
+}
+
+export function closeModal() {
+  const modal = state.modal;
+  if (!modal) return;
+  if (modal.kind === 'encuentro') {
+    const s = state.survivors.find(x => x.id === modal.survivorId);
+    if (s && s.exp) {
+      s.exp.hoursLeft = s.exp.pendingEncounters > 0 ? 1 + Math.random() : 0.1;
+    }
+  }
+  state.modal = null;
+}
+
+function triggerEvent(ev) {
+  ev.apply(state);
+  state.modal = { kind: 'evento', ev, stage: 'choice', resultText: null };
+}
+
+function tickEvents(dtH) {
+  state.nextEventIn -= dtH;
+  if (state.nextEventIn > 0) return;
+  state.nextEventIn = 14 + Math.random() * 10;
+  const candidates = INTERNAL_EVENTS.filter(ev => ev.id !== state.lastEventId && ev.condition(state));
+  if (!candidates.length) return;
+  const ev = candidates[Math.floor(Math.random() * candidates.length)];
+  state.lastEventId = ev.id;
+  triggerEvent(ev);
+}
+
+function tickRadio(dtH) {
+  state.nextRadioRoll -= dtH;
+  if (state.nextRadioRoll > 0) return;
+  state.nextRadioRoll = 12;
+  const radio = state.rooms.radio;
+  if (!radio || radio.broken || state.resources.energia <= 1) return;
+  const lvl = radio.level - 1;
+  if (Math.random() < 0.3) {
+    triggerEvent(INTERNAL_EVENTS.find(e => e.id === 'llegada_radio'));
+    return;
+  }
+  if (Math.random() < radio.raidChance[lvl]) {
+    triggerEvent(INTERNAL_EVENTS.find(e => e.id === 'asalto_puerta'));
+  }
+}
+
+function tickFactions(dtH) {
+  for (const [id, value] of Object.entries(state.factions)) {
+    let delta = (50 - value) * 0.02 * (dtH / 24);
+    for (const d of activeDecrees()) {
+      if (d.factions && typeof d.factions[id] === 'number') delta += (d.factions[id] * dtH) / 24;
+    }
+    state.factions[id] = clamp(value + delta, 0, 100);
+  }
+  if (state.prodPenaltyHours > 0) state.prodPenaltyHours -= dtH;
+}
+
+function tickConsequences(dtH) {
+  const unhappy = Object.entries(state.factions).filter(([, v]) => v < 20);
+  if (!unhappy.length || Math.random() > 0.02 * dtH) return;
+  const [factionId] = unhappy[Math.floor(Math.random() * unhappy.length)];
+  const roll = Math.random();
+  if (roll < 0.4) {
+    const targets = Object.values(state.rooms).filter(r => !r.broken && r.id !== 'puerta');
+    if (targets.length) {
+      const room = targets[Math.floor(Math.random() * targets.length)];
+      room.broken = true;
+      addLog(`Sabotaje: ${roomType(room.id).name} ha quedado averiada. Hay huellas cerca de ${factionId}...`);
+    }
+  } else if (roll < 0.7) {
+    const candidates = state.survivors.filter(s => !s.dead && !s.exp);
+    if (candidates.length > 2) {
+      const s = candidates[Math.floor(Math.random() * candidates.length)];
+      state.survivors = state.survivors.filter(x => x !== s);
+      addLog(`${s.name} ha desertado del refugio. Se lleva información valiosa.`);
+    }
+  } else {
+    state.prodPenaltyHours = Math.max(state.prodPenaltyHours, 10);
+    addLog(`Los seguidores de ${factionId} ralentizan el trabajo. Nadie da la cara.`);
   }
 }
 
 function tickSurvivor(s, dtH) {
   if (s.dead) return;
   if (s.exp) {
-    s.exp.hoursLeft -= dtH;
-    if (s.exp.hoursLeft <= 0) finishExpedition(s);
+    tickExpedition(s, dtH);
     return;
   }
   if (isNight(state.time)) {
-    if (s.task.type !== 'dormir') s.task = { type: 'dormir', roomId: 'dormitorio' };
+    if (s.task.type !== 'dormir') s.task = { type: 'dormir', roomId: 'viviendas' };
   } else if (s.task.type === 'dormir' && state.time >= 6) {
-    s.task = { type: 'trabajar', roomId: s.defaultJob };
+    if (s.defaultJob && state.rooms[s.defaultJob]) {
+      const def = roomType(s.defaultJob);
+      s.task = { type: def.job === 'estudiar' ? 'trabajar' : def.job, roomId: s.defaultJob };
+    } else {
+      s.task = { type: 'descansar', roomId: 'viviendas' };
+    }
   }
-  consume(s, dtH);
-  applyTask(s, dtH);
-  morale(s, dtH);
+  tickSurvivorNeeds(s, dtH);
+  tickConditions(s, dtH);
+  if (s.task.type === 'estudiar') tickTraining(s, dtH);
   if (s.salud <= 0) {
     s.dead = true;
+    s.task = { type: 'ninguno', roomId: null };
     addLog(`${s.name} no ha resistido. El refugio guarda silencio.`);
   }
 }
 
-function tickEvents(dtH) {
-  state.nextEventIn -= dtH;
-  if (state.nextEventIn > 0) return;
-  state.nextEventIn = 8 + Math.random() * 8;
-  const ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
-  ev.fx();
-  addLog(ev.msg);
-}
-
 export function update(dt) {
-  if (state.paused || dt <= 0) return;
-  const dtH = dt * (24 / 120) * state.speed;
+  if (state.paused || state.modal || dt <= 0) return;
+  const dtH = dt * HOURS_PER_SECOND * state.speed;
   state.time += dtH;
   if (state.time >= 24) {
     state.time -= 24;
     state.day += 1;
     addLog(`Comienza el día ${state.day}.`);
+    medicMorningCheck();
   }
+  const poweredFactor = tickEnergy(dtH);
+  tickRooms(dtH, poweredFactor);
   state.survivors.forEach(s => tickSurvivor(s, dtH));
+  tickFactions(dtH);
+  tickConsequences(dtH);
   tickEvents(dtH);
+  tickRadio(dtH);
 }
 
-export function assignToRoom(s, roomId) {
-  if (s.dead || s.exp || isNight(state.time)) return;
-  const room = roomById(roomId);
-  if (!room) return;
-  s.task = { type: room.job, roomId };
-  addLog(`${s.name} ${room.job === 'trabajar' ? 'se pone a trabajar' : 'descansará'} en ${room.name}.`);
-}
+export { isNight };
