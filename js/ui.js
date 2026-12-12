@@ -437,8 +437,6 @@ function renderGameOver(wrap) {
   box.appendChild(el('div', 'modal-kicker', 'Fin de la partida'));
   box.appendChild(el('h2', null, '☠️ El Último Refugio ha caído'));
   box.appendChild(el('p', 'modal-text', 'El último corazón del refugio se ha detenido. Lo que queda de la humanidad lo recordará… o no.'));
-  const st = state.stats || { daysSurvived: state.day, survivorsLost: 0, expeditionsDone: 0 };
-  box.appendChild(el('p', 'modal-result', `Días sobrevividos: ${st.daysSurvived} · Moradores perdidos: ${st.survivorsLost} · Expediciones completadas: ${st.expeditionsDone}`));
   const btn = el('button', 'modal-continue', 'Empezar de nuevo');
   btn.dataset.modal = 'restart';
   box.appendChild(btn);
