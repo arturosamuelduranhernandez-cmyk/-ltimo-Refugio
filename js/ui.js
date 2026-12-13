@@ -1,12 +1,12 @@
 import { state, roomType, condLabel } from './state.js';
 import {
-  sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft,
+  sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
 import { saveGame, loadGame, clearSave } from './storage.js';
 import { reset } from './state.js';
-import { ROOM_TYPES, FACTIONS, DECREES, CONDITIONS, RECIPES, ZONES, RESOURCES, SKILLS } from './data.js';
+import { ROOM_TYPES, FACTIONS, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, RESOURCES, SKILLS } from './data.js';
 
 const barDefs = [
   { key: 'salud', label: 'Vida', cls: 'vida' },
@@ -49,7 +49,7 @@ export function statusOfLocal(s) {
   if (s.exp) {
     const zone = ZONES.find(z => z.id === s.exp.zoneId);
     const phases = { ida: 'Viajando a', zona: 'Explorando', vuelta: 'Volviendo de' };
-    return `${phases[s.exp.phase]} ${zone.name} (${Math.ceil(s.exp.hoursLeft)} h)${s.exp.horse ? ' 🐎' : ''}`;
+    return `${phases[s.exp.phase]} ${zone.name} (${Math.ceil(s.exp.hoursLeft)} h)${s.exp.horse ? ' 🐎' : ''}${s.exp.weapon ? ' ⚔️' : ''}${s.exp.armor ? ' 🛡️' : ''}`;
   }
   if (s.task.type === 'dormir') return 'Durmiendo 😴';
   if (s.task.type === 'descansar') return 'Descansando';
@@ -98,6 +98,7 @@ export function initUI(canvas) {
     else if (action === 'upgrade') upgradeRoom(id);
     else if (action === 'decree') toggleDecree(id);
     else if (action === 'craft') craft(id);
+    else if (action === 'craftgear') craftGear(id);
     else if (action === 'pick') state.selected = Number(id);
     else if (action === 'exped') {
       const s = state.survivors.find(x => x.id === state.selected);
@@ -379,13 +380,47 @@ function renderTaller(body) {
   }
   body.appendChild(el('h3', 'tab-sub', 'Botiquín y tratamientos'));
   body.appendChild(el('div', 'tab-note', 'Vendaje Medicinal: heridas y fracturas. Jarabe de Saúco: resfriados e intoxicaciones. Jarabe Mejorado: infecciones.'));
+
+  body.appendChild(el('h3', 'tab-sub', '⚔️ Sala de Armas y Armaduras'));
+  const arms = state.rooms.armas;
+  if (!arms) {
+    body.appendChild(el('div', 'tab-note', 'Construye la Sala de Armas y Armaduras en la pestaña Refugio para equipar a tus exploradores.'));
+  } else {
+    for (const g of GEAR) {
+      const box = el('div', 'room-row');
+      box.appendChild(el('div', 'room-head', `${g.icon} ${g.name} (nivel ${g.tier})`));
+      box.appendChild(el('div', 'room-detail', `Coste: ${fmtCost(g.cost)} · En armería: ${state.armory[g.kind][g.tier - 1]}`));
+      const btn = el('button', null, 'Fabricar');
+      btn.dataset.action = 'craftgear';
+      btn.dataset.id = g.id;
+      btn.disabled = arms.broken || arms.level < g.tier;
+      box.appendChild(btn);
+      body.appendChild(box);
+    }
+    body.appendChild(el('div', 'tab-note', 'Cada nivel de la sala desbloquea equipo mejor. El explorador lleva automáticamente lo mejor disponible al partir y lo devuelve al regresar. Si muere en el yermo, se pierde.'));
+  }
 }
 
 function renderYermo(body) {
   const sel = state.survivors.find(s => s.id === state.selected && !s.dead);
   if (sel) {
     body.appendChild(el('div', 'tab-note', `Explorador seleccionado: ${sel.name} (${sel.role}).`));
+    const w = sel.exp && sel.exp.weapon;
+    const a = sel.exp && sel.exp.armor;
+    if (w || a) {
+      const bits = [];
+      if (w) bits.push(GEAR.find(g => g.kind === 'arma' && g.tier === w).name);
+      if (a) bits.push(GEAR.find(g => g.kind === 'armadura' && g.tier === a).name);
+      body.appendChild(el('div', 'tab-note', `Equipo: ${bits.join(' + ')}.`));
+    }
   } else {
+    const stock = (state.armory.arma || []).reduce((a, b) => a + b, 0) + (state.armory.armadura || []).reduce((a, b) => a + b, 0);
+    if (stock > 0) {
+      const wa = (state.armory.arma || []).reduce((a, b) => a + b, 0);
+      const aa = (state.armory.armadura || []).reduce((a, b) => a + b, 0);
+      body.appendChild(el('div', 'tab-note', `Armería: ${wa} ⚔️ · ${aa} 🛡️ (se equipan al partir).`));
+    }
+    body.appendChild(el('div', 'tab-note', 'Elige un explorador disponible:'));
     body.appendChild(el('div', 'tab-note', 'Elige un explorador disponible:'));
     for (const s of state.survivors.filter(x => !x.dead && !x.exp && !x.conditions.some(c => c.id === 'fractura'))) {
       const pick = el('button', 'pick-btn', `${s.name} — ${s.role}`);

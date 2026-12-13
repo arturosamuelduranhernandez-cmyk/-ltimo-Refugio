@@ -25,6 +25,11 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - Curas según el diseño: Vendaje Medicinal (tela + caléndula), Jarabe de Saúco (agua + saúco) y Jarabe Mejorado (con miel), fabricables en el Taller.
 - Un médico asignado a Viviendas trata automáticamente cada mañana si hay medicinas.
 
+### Armas y armaduras
+- Sala de Armas y Armaduras (nueva sala construible): cada nivel desbloquea equipo mejor (nivel 1: garrote / ropa acolchada; nivel 2: machete / chaleco de chatarra; nivel 3: escopeta / armadura de placas).
+- El explorador se equipa automáticamente con lo mejor de la armería al partir; las armas mejoran las opciones de combate y las armaduras pueden absorber golpes y reducir heridas del regreso.
+- El equipo vuelve a la armería al regresar. Si el explorador muere en el yermo, se pierde.
+
 ### Otros
 - Ciclo día/noche: de 22:00 a 6:00 todos duermen; la superficie es hostil de noche.
 - Diario del refugio con la crónica de tus días.
@@ -53,7 +58,7 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 
 - [ ] Correccional operativo: encarcelar/juzgar moradores
 - [ ] Radio: propaganda, comercio y diplomacia con otros refugios
-- [ ] Armas y armaduras para expediciones
+- [x] Armas y armaduras para expediciones (Sala de Armas y Armaduras)
 - [ ] Pandemias y cuarentenas
 - [ ] Arco narrativo del anterior Administrador
 - [ ] Sprites y dirección de arte final (vista lateral completa del refugio)

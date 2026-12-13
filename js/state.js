@@ -137,5 +137,7 @@ export function reset() {
   state.nextRadioRoll = 12;
   state.gameOver = false;
   state.stats = { daysSurvived: 1, survivorsLost: 0, expeditionsDone: 0 };
+  state.armory = { arma: [0, 0, 0], armadura: [0, 0, 0] };
+  state.lastEncounters = {};
   addLog('Día 1. El anterior Administrador ha desaparecido. Ahora el refugio es cosa tuya.');
 }

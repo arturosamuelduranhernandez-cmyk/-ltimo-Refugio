@@ -21,6 +21,8 @@ export function saveGame() {
       log: state.log,
       logVersion: state.logVersion,
       stats: state.stats || null,
+      armory: state.armory || { arma: [0, 0, 0], armadura: [0, 0, 0] },
+      lastEncounters: state.lastEncounters || {},
     };
     localStorage.setItem(KEY, JSON.stringify(data));
     return true;
@@ -58,6 +60,8 @@ export function loadGame() {
       log: data.log || [],
       logVersion: (data.logVersion || 0) + 1,
       stats: data.stats || { daysSurvived: data.day, survivorsLost: 0, expeditionsDone: 0 },
+      armory: data.armory || { arma: [0, 0, 0], armadura: [0, 0, 0] },
+      lastEncounters: data.lastEncounters || {},
     });
     state.modal = null;
     state.paused = false;

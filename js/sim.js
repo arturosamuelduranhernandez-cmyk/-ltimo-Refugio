@@ -1,6 +1,6 @@
 import { state, addLog, roomType, isNight, helpers } from './state.js';
 import {
-  HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS,
+  HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS,
 } from './data.js';
 
 Object.assign(state, helpers);
@@ -268,6 +268,31 @@ export function craft(recipeId) {
   addLog(`Fabricado: ${recipe.name}.`);
 }
 
+export function craftGear(gearId) {
+  const g = GEAR.find(x => x.id === gearId);
+  if (!g) return;
+  const room = state.rooms.armas;
+  if (!room || room.broken) {
+    addLog('Necesitas una Sala de Armas y Armaduras operativa.');
+    return;
+  }
+  if (room.level < g.tier) {
+    addLog(`${g.name} requiere la Sala de Armas nivel ${g.tier}.`);
+    return;
+  }
+  for (const [res, amount] of Object.entries(g.cost)) {
+    if ((state.resources[res] || 0) < amount) {
+      addLog(`No hay materiales para fabricar ${g.name}.`);
+      return;
+    }
+  }
+  for (const [res, amount] of Object.entries(g.cost)) {
+    state.resources[res] -= amount;
+  }
+  state.armory[g.kind][g.tier - 1] += 1;
+  addLog(`Fabricado: ${g.name}.`);
+}
+
 export function assignToRoom(s, roomId) {
   if (s.dead || s.exp || isNight(state.time)) return;
   const def = roomType(roomId);
@@ -340,9 +365,21 @@ export function sendExpedition(s, zoneId) {
     return;
   }
   const horse = freeHorses() > 0;
+  const wIdx = [2, 1, 0].find(t => (state.armory.arma[t] || 0) > 0);
+  const aIdx = [2, 1, 0].find(t => (state.armory.armadura[t] || 0) > 0);
+  if (wIdx !== undefined) state.armory.arma[wIdx] -= 1;
+  if (aIdx !== undefined) state.armory.armadura[aIdx] -= 1;
   const travel = zone.dist / (horse ? 2 : 1);
-  s.exp = { zoneId, phase: 'ida', hoursLeft: travel, pendingEncounters: 0, loot: {}, horse };
-  addLog(`${s.name} parte hacia ${zone.name}${horse ? ' a caballo' : ' a pie'}.`);
+  s.exp = {
+    zoneId, phase: 'ida', hoursLeft: travel, pendingEncounters: 0, loot: {}, horse,
+    weapon: wIdx !== undefined ? wIdx + 1 : 0,
+    armor: aIdx !== undefined ? aIdx + 1 : 0,
+  };
+  const gearBits = [];
+  if (s.exp.weapon) gearBits.push(GEAR.find(g => g.kind === 'arma' && g.tier === s.exp.weapon).name);
+  if (s.exp.armor) gearBits.push(GEAR.find(g => g.kind === 'armadura' && g.tier === s.exp.armor).name);
+  const tail = gearBits.length ? ` con ${gearBits.join(' y ')}` : '';
+  addLog(`${s.name} parte hacia ${zone.name}${horse ? ' a caballo' : ' a pie'}${tail}.`);
 }
 
 function rollLoot(zone) {
@@ -408,7 +445,9 @@ function finishExpedition(s, zone) {
   } else {
     addLog(`${s.name} vuelve de ${zone.name} con las manos vacías.`);
   }
-  const risk = zone.danger * 0.25 * (exp.horse ? 0.6 : 1) * (s.skill === 'explorador' ? 0.6 : 1);
+  if (exp.weapon) state.armory.arma[exp.weapon - 1] += 1;
+  if (exp.armor) state.armory.armadura[exp.armor - 1] += 1;
+  const risk = zone.danger * 0.25 * (exp.horse ? 0.6 : 1) * (s.skill === 'explorador' ? 0.6 : 1) * (exp.armor ? 1 - 0.15 * exp.armor : 1);
   if (Math.random() < risk) {
     helpers.addCondition(s, 'herida_leve');
     addLog(`${s.name} vuelve con una torcedura de tanto caminar.`);
@@ -420,6 +459,7 @@ function encounterChanceMod(s, option) {
   const label = option.label.toLowerCase();
   const skills = [s.skill, ...(s.extraSkills || [])];
   if ((label.includes('pelear') || label.includes('enfrentar') || label.includes('asaltar')) && skills.includes('soldado')) mod += 0.15;
+  if ((label.includes('pelear') || label.includes('enfrentar') || label.includes('asaltar') || label.includes('emboscada')) && s.exp && s.exp.weapon) mod += 0.12 * s.exp.weapon;
   if ((label.includes('huir') || label.includes('rodear') || label.includes('retroceder')) && s.exp && s.exp.horse) mod += 0.1;
   if (skills.includes('explorador')) mod += 0.05;
   return mod;
@@ -484,10 +524,17 @@ export function chooseEncounterOption(optionIdx) {
       s.exp.loot[res] = Math.max(0, (s.exp.loot[res] || 0) - amount);
     }
   }
-  if (outcome.injury) {
-    helpers.addCondition(s, outcome.injury);
+  let finalInjury = outcome.injury || null;
+  let resultText = outcome.text;
+  if (finalInjury && s.exp && s.exp.armor && ['herida_leve', 'herida_grave', 'fractura'].includes(finalInjury)
+      && Math.random() < 0.25 * s.exp.armor) {
+    finalInjury = finalInjury === 'herida_leve' ? null : 'herida_leve';
+    resultText += ' La armadura absorbió parte del golpe.';
   }
-  modal.resultText = outcome.text;
+  if (finalInjury) {
+    helpers.addCondition(s, finalInjury);
+  }
+  modal.resultText = resultText;
   modal.stage = 'result';
 }
 

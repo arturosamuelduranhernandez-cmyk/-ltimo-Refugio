@@ -121,6 +121,12 @@ export const ROOM_TYPES = [
     cells: [2, 4, 6],
     upgradeCost: [{ madera: 10, chatarra: 10 }, { madera: 14, chatarra: 16 }],
   },
+  {
+    id: 'armas', name: 'Sala de Armas y Armaduras', icon: '⚔️', job: 'trabajar', buildable: true, powered: false,
+    buildCost: { madera: 12, chatarra: 10 },
+    gearLevel: [1, 2, 3],
+    upgradeCost: [{ madera: 10, chatarra: 10 }, { madera: 16, chatarra: 14 }],
+  },
 ];
 
 export const FACTIONS = [
@@ -172,6 +178,15 @@ export const RECIPES = [
   { id: 'vendaje', name: 'Vendaje Medicinal', icon: '🩹', cost: { tela: 1, calendula: 1 } },
   { id: 'jarabe', name: 'Jarabe de Saúco', icon: '💊', cost: { agua: 1, sauco: 1 } },
   { id: 'jarabe_mejorado', name: 'Jarabe Mejorado', icon: '🧪', cost: { agua: 1, sauco: 1, miel: 1 } },
+];
+
+export const GEAR = [
+  { id: 'garrote', kind: 'arma', tier: 1, name: 'Garrote reforzado', icon: '🏏', cost: { madera: 2, tela: 1 } },
+  { id: 'machete', kind: 'arma', tier: 2, name: 'Machete', icon: '🗡️', cost: { chatarra: 2, madera: 1 } },
+  { id: 'escopeta', kind: 'arma', tier: 3, name: 'Escopeta', icon: '🔫', cost: { chatarra: 4, combustible: 1 } },
+  { id: 'acolchado', kind: 'armadura', tier: 1, name: 'Ropa acolchada', icon: '🧥', cost: { tela: 2 } },
+  { id: 'chaleco', kind: 'armadura', tier: 2, name: 'Chaleco de chatarra', icon: '🦺', cost: { chatarra: 3, tela: 1 } },
+  { id: 'placas', kind: 'armadura', tier: 3, name: 'Armadura de placas', icon: '🛡️', cost: { chatarra: 5, tela: 2 } },
 ];
 
 export const ZONES = [
