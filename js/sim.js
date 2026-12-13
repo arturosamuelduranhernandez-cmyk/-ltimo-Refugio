@@ -119,6 +119,20 @@ function roomOutput(room, poweredFactor, dtH) {
     }
     out[res] = (amount * dtH) / 24;
   }
+  if (def.consumes && room.id !== 'generador') {
+    const prodKey = Object.keys(def.produces)[0];
+    const prodRate = def.produces[prodKey][lvl];
+    let factor = 1;
+    const spent = {};
+    for (const [res, rates] of Object.entries(def.consumes)) {
+      const need = (rates[lvl] / prodRate) * (out[prodKey] || 0);
+      const use = Math.min(state.resources[res] || 0, need);
+      spent[res] = use;
+      if (need > 0) factor = Math.min(factor, use / need);
+    }
+    for (const [res, use] of Object.entries(spent)) state.resources[res] -= use;
+    for (const k of Object.keys(out)) out[k] *= factor;
+  }
   return out;
 }
 
@@ -133,6 +147,16 @@ function tickRooms(dtH, poweredFactor) {
     if (def.uses) {
       for (const [res, rate] of Object.entries(def.uses)) {
         state.resources[res] = Math.max(0, (state.resources[res] || 0) - rate * room.level * (dtH / 24));
+      }
+    }
+    if (room.crop > 0 && def.cropYield) {
+      const workerPower = roomWorkers(room.id).map(w => workerFactor(w, room.id)).reduce((a, b) => a + b, 0);
+      room.crop -= dtH * Math.min(2, Math.max(0.4, workerPower));
+      if (room.crop <= 0) {
+        room.crop = 0;
+        const cosecha = def.cropYield[room.level - 1];
+        state.resources.comida += cosecha;
+        addLog(`Cosecha en el invernadero: +${cosecha} comida.`);
       }
     }
   }
@@ -985,4 +1009,17 @@ export function quarantineSurvivor(id) {
 export function releaseQuarantine(id) {
   const s = state.survivors.find(x => x.id === id);
   if (s) helpers.sacarCuarentena(s);
+}
+
+export function plantarSemillas(roomId = 'invernadero') {
+  const room = state.rooms[roomId];
+  const def = room ? roomType(roomId) : null;
+  if (!room || !def || !def.cropYield) return 'Esa sala no admite cultivos.';
+  if (room.broken) return 'El invernadero está averiado: repáralo antes de sembrar.';
+  if (room.crop > 0) return 'Ya hay un cultivo creciendo en el invernadero.';
+  if ((state.resources.semillas || 0) < 5) return 'No hay semillas suficientes: hacen falta 5.';
+  state.resources.semillas -= 5;
+  room.crop = def.cropTime || 72;
+  addLog('Se siembran las semillas en el invernadero.');
+  return 'Semillas en la tierra. El cultivo tardará unos días en estar listo.';
 }

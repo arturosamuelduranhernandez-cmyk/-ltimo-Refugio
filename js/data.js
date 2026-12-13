@@ -3,6 +3,7 @@ export const HOURS_PER_SECOND = 24 / 120;
 export const RESOURCES = [
   { id: 'comida', name: 'Comida', icon: '🍖' },
   { id: 'agua', name: 'Agua', icon: '💧' },
+  { id: 'agua_sucia', name: 'Agua no potable', icon: '🫗' },
   { id: 'energia', name: 'Energía', icon: '⚡' },
   { id: 'combustible', name: 'Combustible', icon: '⛽' },
   { id: 'madera', name: 'Madera', icon: '🪵' },
@@ -54,12 +55,12 @@ export const ROOM_TYPES = [
   },
   {
     id: 'potabilizadora', name: 'Potabilizadora', icon: '💧', job: 'trabajar', buildable: false, powered: true,
-    energiaUse: 10, produces: { agua: [9, 13, 19] },
+    energiaUse: 10, produces: { agua: [9, 13, 19] }, consumes: { agua_sucia: [9, 13, 19] },
     upgradeCost: [{ madera: 10, chatarra: 12 }, { madera: 18, chatarra: 20 }],
   },
   {
     id: 'invernadero', name: 'Invernadero', icon: '🌿', job: 'trabajar', buildable: false, powered: true,
-    energiaUse: 8, produces: { comida: [6, 9, 14] }, uses: { semillas: 0.3 },
+    energiaUse: 8, cropYield: [30, 45, 70], cropTime: 72,
     upgradeCost: [{ madera: 12, chatarra: 6 }, { madera: 20, chatarra: 10 }],
   },
   {
@@ -200,7 +201,7 @@ export const ZONES = [
   {
     id: 'lago', name: 'Lago', icon: '🏞️', dist: 8, danger: 0.35,
     desc: 'Agua y peces, pero con niebla y campamentos hostiles.',
-    loot: { agua: [5, 9], semillas: [0, 1], tela: [0, 2] },
+    loot: { agua_sucia: [6, 12], semillas: [0, 1], tela: [0, 2] },
   },
   {
     id: 'ciudad', name: 'Ciudad Abandonada', icon: '🏚️', dist: 12, danger: 0.55,
@@ -549,7 +550,7 @@ export const INTERNAL_EVENTS = [
     apply: st => { st.moralAll(-1); },
     options: [
       { label: 'Destilar con las reservas de combustible', fx: st => { if ((st.resources.combustible || 0) < 5) return 'No hay combustible para el alambique. La sed se queda sola con vosotros.'; st.resources.combustible -= 5; st.resources.agua += 15; return 'Montan un alambique de emergencia y queman combustible como si sobrara. Sale agua con sabor a a\u00f1os mejores. Sale agua.'; } },
-      { label: 'Beber del dep\u00f3sito de lluvia sucio', fx: st => { st.resources.agua += 12; st.moralAll(-2); const s = st.randomHealthySurvivor(); if (s) st.addCondition(s, 'intoxicacion'); return 'El dep\u00f3sito de lluvia da lo que puede, y el est\u00f3mago de alguien paga la factura. Es agua. Casi.'; } },
+      { label: 'Beber del dep\u00f3sito de lluvia sucio', fx: st => { st.resources.agua_sucia = (st.resources.agua_sucia || 0) + 12; st.moralAll(-2); return 'El dep\u00f3sito de lluvia da lo que puede: agua turbia, buena solo para la potabilizadora. Con un poco de suerte y de filtros, ser\u00e1 agua de verdad.'; } },
       { label: 'Aguantar la sed', fx: st => { st.moralAll(-5); st.tensionShift(2); return 'Aguantar. La palabra circula por los pasillos con un sordo rechinar de dientes.'; } },
     ],
 

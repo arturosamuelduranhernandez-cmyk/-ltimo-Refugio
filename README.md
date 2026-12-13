@@ -105,6 +105,11 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - El botón de pausa (o la tecla Esc) abre el **menú de pausa**: Reanudar partida, Opciones y Salir al menú principal (con autoguardado).
 - **Opciones** (desde cualquier menú): efecto de pantalla CRT sí/no y consejos de ayuda sí/no, guardados en el navegador.
 
+### Cadenas de producción
+- **Combustible → Electricidad**: el Generador quema combustible del inventario (2/4/6 ⛽ por día según nivel). Sin combustible, la producción cae al 40% y con el depósito vacío se queda sin generación.
+- **Agua no potable → Agua**: el **Lago** y los depósitos de lluvia dan **agua no potable** (🫗, nuevo recurso en el Inventario). La Potabilizadora la consume a razón de 1:1 para producir agua potable: sin agua no potable no produce nada (se avisa en su ficha).
+- **Semillas → Siembra → Cosecha**: el Invernadero ya no produce comida pasiva. Pulsa **Plantar (5 🌱)** para gastar 5 semillas (se consiguen en el Bosque, la Ciudad y misiones); el cultivo tarda unos 3 días en crecer (más rápido con trabajadores) y al madurar da una cosecha de 30/45/70 comida según nivel. Tú decides cuándo sembrar.
+
 ### Otros
 - Ciclo día/noche: de 22:00 a 6:00 todos duermen; la superficie es hostil de noche.
 - Diario del refugio con la crónica de tus días.

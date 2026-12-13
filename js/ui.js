@@ -3,7 +3,7 @@ import {
   sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
   imprisonSurvivor, setRegimeById, releaseSurvivor, executeSurvivor,
-  quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf,
+  quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf, plantarSemillas,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
 import { artSrc, perfilSrc } from './art.js';
@@ -131,6 +131,7 @@ export function initUI(canvas) {
     else if (action === 'cuarentena') quarantineSurvivor(Number(id));
     else if (action === 'sacar-cuarentena') releaseQuarantine(Number(id));
     else if (action === 'repair') repairRoom(id);
+    else if (action === 'plantar') plantarSemillas(id);
     else if (action === 'exped') {
       const s = state.survivors.find(x => x.id === state.selected);
       const selEl = tabBody.querySelector(`select[data-focus="${id}"]`);
@@ -366,12 +367,14 @@ function renderRefugio(body) {
     const detail = [];
     if (def.produces) detail.push(`Produce: ${Object.entries(def.produces).map(([r, rates]) => `${rates[room.level - 1]}/día ${iconOf(r)}`).join(', ')}`);
     if (def.energiaUse) detail.push(`Consumo: ${def.energiaUse * room.level} ⚡/día`);
-    if (def.consumes) detail.push(`Gasta: ${def.consumes.combustible[room.level - 1]} ⛽/día`);
+    if (def.consumes) detail.push(`Gasta: ${Object.entries(def.consumes).map(([r, rates]) => `${rates[room.level - 1]}/día ${iconOf(r)}`).join(', ')}`);
     if (def.capacity) detail.push(`Literas: ${def.capacity[room.level - 1]}`);
     if (def.defense) detail.push(`Defensa: ${def.defense[room.level - 1]}`);
     if (def.horses) detail.push(`Caballos: ${def.horses[room.level - 1]}`);
     if (def.cells) detail.push(`Celdas: ${def.cells[room.level - 1]}`);
     if (def.trainSpeed) detail.push(`Formación ×${def.trainSpeed[room.level - 1]}`);
+    if (room.id === 'potabilizadora' && (state.resources.agua_sucia || 0) <= 0) detail.push('SIN AGUA NO POTABLE: no puede producir');
+    if (def.cropYield) detail.push(room.crop > 0 ? `Creciendo: ${(room.crop / 24).toFixed(1)} días` : 'Sin cultivo');
     box.appendChild(el('div', 'room-detail', detail.join(' · ') + (room.broken ? ' · ⚠ AVERIADA' : '') + (room.dirty ? ' · ⚠ Agua turbia' : '')));
     if (room.broken || room.dirty) {
       const cost = repairCostOf(room);
@@ -380,6 +383,13 @@ function renderRefugio(body) {
       rb.dataset.id = room.id;
       rb.disabled = Object.entries(cost).some(([r, n]) => (state.resources[r] || 0) < n);
       box.appendChild(rb);
+    }
+    if (def.cropYield) {
+      const pb = el('button', null, room.crop > 0 ? 'Cultivo en marcha' : 'Plantar (5 🌱)');
+      pb.dataset.action = 'plantar';
+      pb.dataset.id = room.id;
+      pb.disabled = room.crop > 0 || room.broken || (state.resources.semillas || 0) < 5;
+      box.appendChild(pb);
     }
     if (room.level < 3) {
       const btn = el('button', null, `Mejorar a Nv ${room.level + 1} (${fmtCost(def.upgradeCost[room.level - 1])})`);

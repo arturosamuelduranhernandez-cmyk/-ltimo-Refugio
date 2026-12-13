@@ -215,9 +215,9 @@ export function reset() {
   state.speed = 1;
   state.paused = false;
   state.resources = {
-    comida: 12, agua: 12, energia: 12, combustible: 12,
+    comida: 12, agua: 12, agua_sucia: 15, energia: 12, combustible: 12,
     madera: 14, chatarra: 8, tela: 4, calendula: 2, sauco: 2, miel: 2,
-    semillas: 3, vendaje: 2, jarabe: 2, jarabe_mejorado: 0,
+    semillas: 5, vendaje: 2, jarabe: 2, jarabe_mejorado: 0,
   };
   state.rooms = {};
   nextId = 0;
