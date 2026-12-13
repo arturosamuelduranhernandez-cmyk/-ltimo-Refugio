@@ -204,6 +204,8 @@ export function reset() {
   state.nextRadioRoll = 12;
   state.nextArrivalIn = 96 + Math.random() * 72;
   state.lastArrivalId = null;
+  state.arc = { step: 0, flags: {} };
+  state.arcTimer = 72 + Math.random() * 48;
   state.gameOver = false;
   state.stats = { daysSurvived: 1, survivorsLost: 0, expeditionsDone: 0 };
   state.armory = { arma: [0, 0, 0], armadura: [0, 0, 0] };

@@ -709,4 +709,74 @@ export const ARRIVAL_POOLS = {
   peligro: ['arr_armado', 'arr_sospechoso', 'arr_agresivo', 'arr_masiva'],
 };
 
+
+export const ARC_EVENTS = [
+  {
+    id: 'arc1_diario', title: 'El escritorio del anterior Administrador', icon: '\ud83d\udd0f', arc: true,
+    text: 'Reordenando la oficina encuentras el diario personal del anterior Administrador, cerrado con un candado de lat\u00f3n. Nadie lo ha reclamado. Nadie preguntar\u00e1 por \u00e9l.',
+    condition: st => st.arc && st.arc.step === 0 && st.day >= 3,
+    apply: () => {},
+    options: [
+      { label: 'Forzar la cerradura', fx: st => { st.arc.flags.diario = 'forzado'; st.arc.step = 1; st.factionShift('renacentistas', 4); st.factionShift('custodios', -3); return 'El candado cede al tercer golpe. Las primeras p\u00e1ginas son inventarios de raciones. Las \u00faltimas, algo muy distinto.'; } },
+      { label: 'Guardarlo bajo llave', fx: st => { st.arc.flags.diario = 'guardado'; st.arc.step = 1; st.factionShift('esc\u00e9pticos', 2); return 'Lo guardas sin abrirlo. Hay memorias que no te pertenecen\u2026 aunque el candado sigue ah\u00ed, tentando.'; } },
+      { label: 'Quemarlo', fx: st => { st.arc.flags.diario = 'quemado'; st.arc.step = 99; st.arc.flags.final = 'quemado'; st.factionShift('supervivencialistas', 5); st.moralAll(-2); return 'Las p\u00e1ginas arden r\u00e1pido. Lo que el anterior Administrador fue, o plane\u00f3 ser, muere en la ceniza. Algunos te miran con algo parecido al miedo.'; } },
+    ],
+  },
+  {
+    id: 'arc2_escondite', title: 'El panel falso del almac\u00e9n', icon: '\ud83d\udd10', arc: true,
+    text: 'Las \u00faltimas anotaciones del diario hablan de un \u00abseguro\u00bb: un panel suelto en el fondo del almac\u00e9n, tras los sacos de arena. Est\u00e1 exactamente donde describe.',
+    condition: st => st.arc && st.arc.step === 1 && st.arc.flags.diario !== 'quemado' && st.day >= 6,
+    apply: () => {},
+    options: [
+      { label: 'Abrirlo en secreto', fx: st => { st.arc.flags.escondite = 'secreto'; st.arc.step = 2; st.resources.combustible += 6; st.resources.chatarra += 5; st.resources.miel += 3; return 'Dentro: latas de combustible, piezas aprovechables y miel sellada. Alguien se prepar\u00f3 para algo. T\u00fa decides no mencionarlo a nadie.'; } },
+      { label: 'Compartirlo con el refugio', fx: st => { st.arc.flags.escondite = 'compartido'; st.arc.step = 2; st.resources.combustible += 3; st.resources.chatarra += 2; st.moralAll(4); return 'Abres el panel delante de todos y repartes el contenido. La miel sube la moral; la pregunta de para qui\u00e9n era ese \u00abseguro\u00bb queda en el aire.'; } },
+      { label: 'Dejarlo cerrado', fx: st => { st.arc.flags.escondite = 'cerrado'; st.arc.step = 2; return 'Cierras el panel con el mismo polvo de antes. Lo que sea que guardaba, esperar\u00e1.'; } },
+    ],
+  },
+  {
+    id: 'arc3_frecuencia', title: 'La frecuencia cifrada', icon: '\ud83d\udcde', arc: true,
+    text: 'El diario anota una frecuencia y una hora: la 03:00. Los equipos viejos la captan cada noche: tres pitidos largos, una pausa, tres pitidos cortos. Alguien sigue transmitiendo.',
+    condition: st => st.arc && st.arc.step === 2 && st.arc.flags.escondite !== 'cerrado' && st.day >= 9,
+    apply: () => {},
+    options: [
+      { label: 'Responder en la frecuencia', fx: st => { st.arc.flags.frecuencia = 'contacto'; st.arc.step = 3; if (st.rooms.radio && !st.rooms.radio.broken) st.factionShift('renacentistas', 3); return 'Tres pitidos largos, una pausa, tres cortos. A la tercera noche, la frecuencia contesta con algo nuevo: una palabra. Tu nombre.'; } },
+      { label: 'Vigilar sin hablar', fx: st => { st.arc.flags.frecuencia = 'escucha'; st.arc.step = 3; st.factionShift('custodios', 2); return 'Cada noche anotas los patrones. Tres largos, tres cortos. Como una llamada que espera respuesta. O una cuenta atr\u00e1s.'; } },
+      { label: 'Bloquearla para siempre', fx: st => { st.arc.flags.frecuencia = 'silencio'; st.arc.step = 4; st.factionShift('custodios', 5); st.moralAll(-3); return 'Desmontas el rel\u00e9 que la capta. La noche vuelve a estar en silencio. Alguien pregunt\u00f3 qu\u00e9 se escuchaba, y no respondiste.'; } },
+    ],
+  },
+  {
+    id: 'arc4_mensajera', title: 'La que espera junto a la verja', icon: '\ud83d\udde1\ufe0f', arc: true,
+    text: 'Amanece y hay una mujer junto a la verja exterior. No pide entrar. Conoce tu nombre, el cargo que heredaste y la frecuencia que ya nadie emite. Dice traer un encargo del anterior Administrador.',
+    condition: st => st.arc && st.arc.step === 3 && (st.arc.flags.frecuencia === 'contacto' || st.arc.flags.frecuencia === 'escucha') && st.day >= 12,
+    apply: () => {},
+    options: [
+      { label: 'Recibirla a solas', fx: st => { st.arc.flags.verdad = 'recibida'; st.arc.step = 4; st.addNewcomer({ title: 'Mensajera', skill: 'explorador' }); st.resources.jarabe_mejorado += 2; st.moralAll(2); return 'Te entrega un sobre sellado y dos jarabes de su propio botiqu\u00edn. \u00abMe pag\u00f3 con esto para que sobreviviera a ustedes\u00bb, dice. Se queda, de momento.'; } },
+      { label: 'Interrogarla delante de todos', fx: st => { st.arc.flags.verdad = 'interrogada'; st.arc.step = 4; st.addNewcomer({ title: 'Mensajera', skill: 'explorador' }); st.factionShift('custodios', 4); st.moralAll(-3); return 'Responde cada pregunta con una paciencia que incomoda. El refugio entero escucha que el anterior Administrador ten\u00eda planes que nadie conoc\u00eda.'; } },
+      { label: 'Echarla y sellar la frecuencia', fx: st => { st.arc.flags.verdad = 'echada'; st.arc.step = 4; st.moralAll(-5); return 'La mandas al yermo con el sobre sin abrir. Esa noche, la frecuencia emite por \u00faltima vez: tres pitidos largos, y silencio.'; } },
+    ],
+  },
+  {
+    id: 'arc5_verdad', title: 'La verdad sobre el anterior Administrador', icon: '\ud83d\udcdd', arc: true,
+    text: 'El sobre contiene sus cartas: prepar\u00f3 el escondite y la frecuencia para una fuga planeada con la mensajera. La enfermedad se lo impidi\u00f3, y muri\u00f3 esperando una noche clara que nunca lleg\u00f3. Todo este tiempo, el refugio fue su seguro\u2026 y su tumba.',
+    condition: st => st.arc && st.arc.step === 4 && ['recibida', 'interrogada'].includes(st.arc.flags.verdad) && st.day >= 15,
+    apply: () => {},
+    options: [
+      { label: 'Revelar la verdad al refugio', fx: st => { st.arc.flags.final = 'revelada'; st.arc.step = 99; st.moralAll(6); st.factionShift('renacentistas', 5); st.factionShift('custodios', -4); st.factionShift('esc\u00e9pticos', 4); return 'Lees sus cartas en voz alta en el comedor. Algunos lloran; otros entienden por fin las raciones justas, los turnos extra. El refugio sabe de d\u00f3nde viene, y eso le da peso.'; } },
+      { label: 'Enterrar la verdad con \u00e9l', fx: st => { st.arc.flags.final = 'enterrada'; st.arc.step = 99; st.factionShift('custodios', 5); st.factionShift('esc\u00e9pticos', 3); return 'Quemas las cartas junto a su placa. El refugio seguir\u00e1 con su leyenda; t\u00fa con lo que sabes.'; } },
+      { label: 'Convertirla en propaganda', fx: st => { st.arc.flags.final = 'propaganda'; st.arc.step = 99; st.factionShift('devotos', 6); st.moralAll(-3); return 'Reescribes sus \u00faltimas palabras como un testamento de sacrificio. Los Devotos lo elevan a m\u00e1rtir. La verdad, por debajo, sigue oliendo a ceniza.'; } },
+    ],
+  },
+  {
+    id: 'arc5_silencio', title: 'Lo que nunca supiste', icon: '\ud83d\udd17', arc: true,
+    text: 'Meses despu\u00e9s revisas sus pertenencias: el diario (si lo guardaste), algunas herramientas marcadas con su iniciales, y una foto del refugio con muchas m\u00e1s caras de las que quedan. La historia que no investigaste se queda as\u00ed, a medias.',
+    condition: st => st.arc && st.arc.step === 4 && !st.arc.flags.verdad && st.day >= 15,
+    apply: () => {},
+    options: [
+      { label: 'Registrar sus pertenencias', fx: st => { st.arc.flags.final = 'registrada'; st.arc.step = 99; st.resources.chatarra += 2; st.resources.tela += 2; return 'Entre sus cosas aparecen herramientas \u00fatiles y un mapa hecho a mano con zonas del yermo que nadie ha pisado en a\u00f1os.'; } },
+      { label: 'Declararlo desaparecido', fx: st => { st.arc.flags.final = 'declarada'; st.arc.step = 99; st.factionShift('esc\u00e9pticos', 3); return 'Firmas el acta con la fecha de hoy, que nadie sabe si es la correcta. El caso queda cerrado por falta de cuerpo.'; } },
+      { label: 'Culpar a los saqueadores', fx: st => { st.arc.flags.final = 'culpada'; st.arc.step = 99; st.factionShift('custodios', 4); st.moralAll(-2); return 'Es f\u00e1cil: nadie pedir\u00e1 pruebas. El refugio tiene un enemigo al que temer, y t\u00fa una historia que contar.'; } },
+    ],
+  },
+];
+
 export const NEWCOMER_STORIES = ['Ha llegado sola desde la superficie', 'La radio la atrajo con las emisiones', 'La expulsaron de otro refugio', 'Caminó tres días por el yermo'];

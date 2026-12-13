@@ -458,11 +458,17 @@ function renderTaller(body) {
   for (const r of RECIPES) {
     const box = el('div', 'room-row');
     box.appendChild(el('div', 'room-head', `${r.icon} ${r.name}`));
-    box.appendChild(el('div', 'room-detail', `Coste: ${fmtCost(r.cost)} · En almacén: ${state.resources[r.id] || 0}`));
-    const btn = el('button', null, 'Fabricar');
+    const faltan = Object.entries(r.cost)
+      .filter(([res, n]) => (state.resources[res] || 0) < n)
+      .map(([res, n]) => `${n}× ${resLabel(res)}`);
+    const detalle = faltan.length
+      ? `Falta: ${faltan.join(', ')}. La caléndula, el saúco y la miel se consiguen en el Bosque; la tela, en la Ciudad.`
+      : `Coste: ${fmtCost(r.cost)} · En almacén: ${state.resources[r.id] || 0}`;
+    box.appendChild(el('div', 'room-detail', detalle));
+    const btn = el('button', null, faltan.length ? 'Faltan materiales' : 'Fabricar');
     btn.dataset.action = 'craft';
     btn.dataset.id = r.id;
-    btn.disabled = !state.rooms.taller || state.rooms.taller.broken;
+    btn.disabled = !state.rooms.taller || state.rooms.taller.broken || faltan.length > 0;
     box.appendChild(btn);
     body.appendChild(box);
   }
@@ -648,7 +654,7 @@ function renderModal() {
     btn.dataset.modal = 'close';
     box.appendChild(btn);
   } else {
-    box.appendChild(el('div', 'modal-kicker', 'Refugio · Decisiones del Administrador'));
+    box.appendChild(el('div', 'modal-kicker', m.ev.arc ? 'Historia · El Legado del Anterior Administrador' : 'Refugio · Decisiones del Administrador'));
     box.appendChild(el('h2', null, `${m.ev.icon} ${m.ev.title}`));
     box.appendChild(el('p', 'modal-text', m.ev.text));
     if (m.stage === 'choice') {

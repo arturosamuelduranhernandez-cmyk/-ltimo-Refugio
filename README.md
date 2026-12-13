@@ -37,6 +37,16 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - Cada llegada es un dilema con consecuencias reales: población, recursos, moral, facciones y riesgos (espías, caballos de Troya, contagios, fugas).
 - Sin radio llega gente cada 5-7 días; con la Estación de Radio construida cada 2-4 días, pero también llegan más grupos peligrosos.
 
+### El Legado del Anterior Administrador
+- Primer arco narrativo del juego, con 5 capítulos que se desbloquean por días (3, 6, 9, 12 y 15) y decisiones persistentes.
+- Empieza solo a partir del día 3 con el diario del anterior Administrador en la oficina: forzarlo, guardarlo o quemarlo.
+- Según tus decisiones aparecen el panel falso del almacén, una frecuencia cifrada que emite cada noche, una mensajera en la verja y, al final, la verdad sobre qué planeaba tu predecesor.
+- 7 finales posibles: verdad revelada, enterrada, convertida en propaganda, quemada en el capítulo 1, o el caso registrado, declarado o culpado a los saqueadores si nunca investigaste.
+- Cada decisión mueve la moral y las facciones (Renacentistas, Custodios, Escépticos, Devotos, Supervivencialistas) y la Mensajera puede unirse al refugio.
+
+### Taller (visibilidad de recetas)
+- Cuando a una receta le faltan materiales, el Taller ahora muestra exactamente qué falta ("Falta: 2× Caléndula...") y dónde conseguirlo (Bosque: caléndula, saúco y miel; Ciudad: tela). El botón se deshabilita como "Faltan materiales".
+
 ### Correccional
 - Sala construible y mejorable: nivel 1 con 2 celdas, nivel 2 con 4 y nivel 3 con 6.
 - En la pestaña **Gobierno** puedes encarcelar a cualquier morador y decidir su régimen: celda común, trabajos forzados (producen chatarra y madera), aislamiento total o reeducación (lo libera en 3 días con la moral recuperada).
@@ -79,6 +89,7 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 ## Hoja de ruta (próximas iteraciones)
 
 - [x] Correccional operativo: encarcelar/juzgar moradores
+- [x] Primer arco narrativo: El Legado del Anterior Administrador
 - [ ] Radio: propaganda, comercio y diplomacia con otros refugios
 - [x] Armas y armaduras para expediciones (Sala de Armas y Armaduras)
 - [ ] Pandemias y cuarentenas
