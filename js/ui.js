@@ -533,6 +533,15 @@ function renderModal() {
       btn.dataset.modal = 'close';
       box.appendChild(btn);
     }
+  } else if (m.kind === 'informe') {
+    const s = state.survivors.find(x => x.id === m.survivorId);
+    box.appendChild(el('div', 'modal-kicker', `Informe de expedición · ${m.zoneName}`));
+    box.appendChild(el('h2', null, `${s ? s.name : 'El explorador'} ha vuelto al refugio`));
+    box.appendChild(el('p', 'modal-text', `Botín obtenido: ${m.lootLines.length ? m.lootLines.join(' · ') : 'las manos vacías.'}`));
+    box.appendChild(el('p', m.danos.length ? 'modal-result' : 'modal-text', m.danos.length ? `Daños nuevos: ${m.danos.join(', ')}.` : 'Vuelve sin daños nuevos. Un buen día, para variar.'));
+    const btn = el('button', 'modal-continue', 'Continuar');
+    btn.dataset.modal = 'close';
+    box.appendChild(btn);
   } else {
     box.appendChild(el('div', 'modal-kicker', 'Refugio · Decisiones del Administrador'));
     box.appendChild(el('h2', null, `${m.ev.icon} ${m.ev.title}`));

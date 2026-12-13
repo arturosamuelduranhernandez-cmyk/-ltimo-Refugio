@@ -1,6 +1,6 @@
-import { state, addLog, roomType, isNight, helpers } from './state.js';
+import { state, addLog, roomType, isNight, helpers, condLabel } from './state.js';
 import {
-  HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS,
+  HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS, RESOURCES,
 } from './data.js';
 
 Object.assign(state, helpers);
@@ -374,6 +374,7 @@ export function sendExpedition(s, zoneId) {
     zoneId, phase: 'ida', hoursLeft: travel, pendingEncounters: 0, loot: {}, horse,
     weapon: wIdx !== undefined ? wIdx + 1 : 0,
     armor: aIdx !== undefined ? aIdx + 1 : 0,
+    startConds: s.conditions.map(c => c.id),
   };
   const gearBits = [];
   if (s.exp.weapon) gearBits.push(GEAR.find(g => g.kind === 'arma' && g.tier === s.exp.weapon).name);
@@ -452,6 +453,20 @@ function finishExpedition(s, zone) {
     helpers.addCondition(s, 'herida_leve');
     addLog(`${s.name} vuelve con una torcedura de tanto caminar.`);
   }
+  const resIcon = id => (RESOURCES.find(r => r.id === id) || {}).icon || id;
+  const lootLines = Object.entries(exp.loot)
+    .filter(([, amount]) => amount > 0)
+    .map(([res, amount]) => `${resIcon(res)} ×${amount}`);
+  const startConds = exp.startConds || [];
+  const danos = s.conditions.filter(c => !startConds.includes(c.id)).map(c => condLabel(c.id));
+  state.modal = {
+    kind: 'informe',
+    survivorId: s.id,
+    zoneName: zone.name,
+    lootLines,
+    danos,
+    stage: 'result',
+  };
 }
 
 function encounterChanceMod(s, option) {
