@@ -462,19 +462,19 @@ function renderYermo(body) {
     const box = el('div', 'room-row');
     box.appendChild(el('div', 'room-head', `${z.icon} ${z.name}`));
     box.appendChild(el('div', 'room-detail', `${z.desc} · Distancia: ${z.dist} h · Peligro: ${'☠️'.repeat(Math.max(1, Math.round(z.danger * 5)))}`));
-    const sel = document.createElement('select');
-    sel.className = 'focus-sel';
-    sel.dataset.focus = z.id;
+    const focusSel = document.createElement('select');
+    focusSel.className = 'focus-sel';
+    focusSel.dataset.focus = z.id;
     const any = el('option', null, 'Buscar: cualquier cosa');
     any.value = '';
-    sel.appendChild(any);
+    focusSel.appendChild(any);
     for (const res of Object.keys(z.loot || {})) {
       const r = RESOURCES.find(x => x.id === res);
       const o = el('option', null, `Buscar: ${r ? `${r.icon} ${r.name}` : res}`);
       o.value = res;
-      sel.appendChild(o);
+      focusSel.appendChild(o);
     }
-    box.appendChild(sel);
+    box.appendChild(focusSel);
     const btn = el('button', null, `Enviar expedición (${z.dist} h)`);
     btn.dataset.action = 'exped';
     btn.dataset.id = z.id;
