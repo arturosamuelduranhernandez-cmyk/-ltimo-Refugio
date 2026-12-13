@@ -32,6 +32,11 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - El explorador se equipa automáticamente con lo mejor de la armería al partir; las armas mejoran las opciones de combate y las armaduras pueden absorber golpes y reducir heridas del regreso.
 - El equipo vuelve a la armería al regresar. Si el explorador muere en el yermo, se pierde.
 
+### Llegadas a la puerta
+- 15 eventos de nuevas llegadas según el diseño: superviviente solitario, grupos de refugiados, especialistas, familias con niños, heridos, grupos armados, huidos de otros refugios, sospechosos, emisarios, fanáticos, niños solos, grupos agresivos, llegadas masivas (raro), portadores de noticias y desertores saqueadores.
+- Cada llegada es un dilema con consecuencias reales: población, recursos, moral, facciones y riesgos (espías, caballos de Troya, contagios, fugas).
+- Sin radio llega gente cada 5-7 días; con la Estación de Radio construida cada 2-4 días, pero también llegan más grupos peligrosos.
+
 ### Correccional
 - Sala construible y mejorable: nivel 1 con 2 celdas, nivel 2 con 4 y nivel 3 con 6.
 - En la pestaña **Gobierno** puedes encarcelar a cualquier morador y decidir su régimen: celda común, trabajos forzados (producen chatarra y madera), aislamiento total o reeducación (lo libera en 3 días con la moral recuperada).

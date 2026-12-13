@@ -1,6 +1,7 @@
 import { state, addLog, roomType, isNight, helpers, condLabel } from './state.js';
 import {
   HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS, RESOURCES,
+  ARRIVAL_EVENTS, ARRIVAL_POOLS,
 } from './data.js';
 
 Object.assign(state, helpers);
@@ -587,7 +588,31 @@ function triggerEvent(ev) {
   state.modal = { kind: 'evento', ev, stage: 'choice', resultText: null };
 }
 
+function tickArrivals(dtH) {
+  if (state.modal) return;
+  if (state.nextArrivalIn == null) state.nextArrivalIn = 96 + Math.random() * 72;
+  state.nextArrivalIn -= dtH;
+  if (state.nextArrivalIn > 0) return;
+  const radio = state.rooms.radio && !state.rooms.radio.broken && state.resources.energia > 1;
+  state.nextArrivalIn = radio ? 48 + Math.random() * 48 : 96 + Math.random() * 72;
+  const roll = Math.random();
+  const dangerW = radio ? 0.22 : 0.10;
+  let poolIds;
+  if (roll < dangerW) poolIds = ARRIVAL_POOLS.peligro;
+  else if (roll < dangerW + 0.25) poolIds = ARRIVAL_POOLS.medio;
+  else poolIds = ARRIVAL_POOLS.comun;
+  const cands = poolIds
+    .filter(id => id !== state.lastArrivalId)
+    .map(id => ARRIVAL_EVENTS.find(e => e.id === id))
+    .filter(ev => ev && ev.condition(state));
+  if (!cands.length) return;
+  const ev = cands[Math.floor(Math.random() * cands.length)];
+  state.lastArrivalId = ev.id;
+  triggerEvent(ev);
+}
+
 function tickEvents(dtH) {
+  if (state.modal) return;
   state.nextEventIn -= dtH;
   if (state.nextEventIn > 0) return;
   state.nextEventIn = 14 + Math.random() * 10;
@@ -599,17 +624,19 @@ function tickEvents(dtH) {
 }
 
 function tickRadio(dtH) {
+  if (state.modal) return;
   state.nextRadioRoll -= dtH;
   if (state.nextRadioRoll > 0) return;
   state.nextRadioRoll = 12;
   const radio = state.rooms.radio;
   if (!radio || radio.broken || state.resources.energia <= 1) return;
   const lvl = radio.level - 1;
+  const radioDef = roomType('radio');
   if (Math.random() < 0.3) {
     triggerEvent(INTERNAL_EVENTS.find(e => e.id === 'llegada_radio'));
     return;
   }
-  if (Math.random() < radio.raidChance[lvl]) {
+  if (Math.random() < radioDef.raidChance[lvl]) {
     triggerEvent(INTERNAL_EVENTS.find(e => e.id === 'asalto_puerta'));
   }
 }
@@ -726,6 +753,7 @@ export function update(dt) {
   tickConsequences(dtH);
   tickEvents(dtH);
   tickRadio(dtH);
+  tickArrivals(dtH);
   state.stats.daysSurvived = state.day;
   if (state.survivors.every(s => s.dead)) {
     state.gameOver = true;

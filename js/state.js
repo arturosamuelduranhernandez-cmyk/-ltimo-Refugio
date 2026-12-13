@@ -140,8 +140,9 @@ export const helpers = {
     survivor.conditions.push({ id: condId, hours: 0 });
     addLog(`${survivor.name} ha desarrollado: ${condLabel(condId)}.`);
   },
-  addNewcomer() {
-    const s = makeSurvivor();
+  addNewcomer(bg) {
+    const s = makeSurvivor(bg);
+    s.task = { type: 'descansar', roomId: 'viviendas' };
     state.survivors.push(s);
     const story = NEWCOMER_STORIES[Math.floor(Math.random() * NEWCOMER_STORIES.length)];
     addLog(`${s.name} (${s.role}) se une al refugio. ${story}.`);
@@ -201,6 +202,8 @@ export function reset() {
   state.prodPenaltyHours = 0;
   state.nextEventIn = 14 + Math.random() * 8;
   state.nextRadioRoll = 12;
+  state.nextArrivalIn = 96 + Math.random() * 72;
+  state.lastArrivalId = null;
   state.gameOver = false;
   state.stats = { daysSurvived: 1, survivorsLost: 0, expeditionsDone: 0 };
   state.armory = { arma: [0, 0, 0], armadura: [0, 0, 0] };

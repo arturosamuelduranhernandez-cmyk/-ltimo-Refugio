@@ -530,4 +530,183 @@ export const INTERNAL_EVENTS = [
   },,
 ];
 
+
+export const ARRIVAL_EVENTS = [
+  {
+    id: 'arr_solitario', title: 'Superviviente solitario', icon: '\ud83d\udeb6',
+    text: 'Una persona agotada llega a la puerta pidiendo entrar. Parece inofensiva.',
+    condition: () => true,
+    apply: () => {},
+    options: [
+      { label: 'Aceptarla', fx: st => { const s = st.addNewcomer(); st.moralAll(2); if (Math.random() < 0.25) { st.resources.comida = Math.max(0, st.resources.comida - 3); return `${s.name} entra agradecida. Por la noche faltan raciones del almac\u00e9n. Quiz\u00e1 fue hambre. Quiz\u00e1 no.`; } return `${s.name} se pone a trabajar en cuanto le dan turno. Un par de manos m\u00e1s.`; } },
+      { label: 'Interrogarla primero', fx: st => { st.factionShift('custodios', 3); st.moralAll(-2); if (Math.random() < 0.5) { st.factionShift('custodios', 3); return 'Cuenta una historia coherente. Los custodios aprueban tu precauci\u00f3n. La aceptas vigilada.'; } const s = st.addNewcomer(); return `${s.name} responde con la verdad: hambre y suerte. Entra al refugio.`; } },
+      { label: 'Rechazarla', fx: st => { st.moralAll(-4); st.factionShift('esc\u00e9pticos', -3); return 'La puerta se cierra. Alguien la ve alejarse cojeando y no lo olvida f\u00e1cil.'; } },
+    ],
+  },
+  {
+    id: 'arr_refugiados', title: 'Grupo peque\u00f1o de refugiados', icon: '\ud83d\udeb9',
+    text: 'Tres a cinco personas llegan juntas. Dicen que su refugio colaps\u00f3 o fue atacado.',
+    condition: () => true,
+    apply: () => {},
+    options: [
+      { label: 'Aceptar a todos', fx: st => { const n = 3 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) st.addNewcomer(); st.resources.comida = Math.max(0, st.resources.comida - 3); st.moralAll(4); if (Math.random() < 0.25) st.moralAll(-4); return `Entran ${n} bocas m\u00e1s. El comedor se llena de relatos de horror\u2026 y de silencios inc\u00f3modos entre viejos y nuevos.`; } },
+      { label: 'Aceptar solo a algunos', fx: st => { for (let i = 0; i < 2; i++) st.addNewcomer(); st.moralAll(1); st.factionShift('esc\u00e9pticos', -3); return 'Eliges a los m\u00e1s fuertes y m\u00e1s sanos. Los dem\u00e1s siguen su camino. Nadie dice nada, pero todos lo vieron.'; } },
+      { label: 'Rechazarlos', fx: st => { st.moralAll(-8); st.factionShift('esc\u00e9pticos', -4); return 'Cierras la puerta a una familia entera. Los ni\u00f1os lloraban. La moral del refugio lo nota.'; } },
+    ],
+  },
+  {
+    id: 'arr_especialista', title: 'Especialista en la puerta', icon: '\u2712\ufe0f',
+    text: 'Llega alguien con habilidades valiosas: médico, ingeniero, agricultor o soldado. Sabe lo que vale y no lo regala.',
+    condition: () => true,
+    apply: () => {},
+    options: [
+      { label: 'Aceptarlo inmediatamente', fx: st => { const s = st.addNewcomer(); st.factionShift('renacentistas', 3); return `${s.name} (${s.role}) se une. Un profesional as\u00ed cambia las reglas del juego.`; } },
+      { label: 'Pedirle algo a cambio', fx: st => { if (st.resources.comida >= 5) { st.resources.comida -= 5; const s = st.addNewcomer(); s.moral = 80; return `Pagas el peaje con comida. ${s.name} (${s.role}) acepta las condiciones con una sonrisa fr\u00eda pero leal.`; } return 'No tienes nada que ofrecer. El especialista encoge de hombros y se pierde en el yermo.'; } },
+      { label: 'Rechazarlo', fx: st => { st.factionShift('renacentistas', -6); return 'Rechazas a un profesional formado. Los renacentistas no entienden c\u00f3mo pudiste.'; } },
+    ],
+  },
+  {
+    id: 'arr_familia', title: 'Familia con ni\u00f1os', icon: '\ud83d\udc6a',
+    text: 'Llega una familia: dos adultos y ni\u00f1os. Los ni\u00f1os est\u00e1n asustados y no hablan.',
+    condition: () => true,
+    apply: () => {},
+    options: [
+      { label: 'Aceptarlos', fx: st => { st.addNewcomer(); st.addNewcomer(); st.addNewcomer({ title: 'Ni\u00f1o del refugio', skill: 'ninguno' }); st.resources.comida = Math.max(0, st.resources.comida - 2); st.moralAll(8); st.factionShift('renacentistas', 5); return 'La familia entra entre mantas. Esa noche, por primera vez en semanas, alguien r\u00ede en el comedor.'; } },
+      { label: 'Aceptar solo a los adultos', fx: st => { st.addNewcomer(); st.addNewcomer(); st.moralAll(1); st.factionShift('esc\u00e9pticos', -6); return 'Separas a los ni\u00f1os de sus padres. Los adultos entren en silencio. Algunos te miran como a un monstruo.'; } },
+      { label: 'Rechazarlos', fx: st => { st.moralAll(-12); st.factionShift('renacentistas', -5); return 'Una familia entera, de vuelta al yermo. El refugio entero carga con esa decisi\u00f3n.'; } },
+    ],
+  },
+  {
+    id: 'arr_herido', title: 'Persona herida o enferma', icon: '\ud83e\ude79',
+    text: 'Alguien llega muy malherido. Se cae a unos metros de la compuerta.',
+    condition: () => true,
+    apply: () => {},
+    options: [
+      { label: 'Curarlo y aceptarlo', fx: st => { if (st.resources.vendaje >= 1) { st.resources.vendaje -= 1; const s = st.addNewcomer(); st.addCondition(s, 'herida_leve'); return `Gastas un vendaje en un desconocido. ${s.name} sobrevivir\u00e1, y eso se cuenta en todo el refugio.`; } return 'No tienes vendajes. Lo subes como puedes y rezas para que no se infecte.'; } },
+      { label: 'Dejarlo fuera', fx: st => { st.moralAll(-6); st.factionShift('esc\u00e9pticos', -3); return 'Sangraba en la escotilla. La gente escuch\u00f3 sus golpes contra la puerta durante horas.'; } },
+      { label: 'Aceptar sin curarlo', fx: st => { const s = st.addNewcomer(); st.addCondition(s, 'herida_leve'); if (Math.random() < 0.3) { const otro = st.randomHealthySurvivor(); if (otro && otro.id !== s.id) st.addCondition(otro, 'resfriado'); } return `${s.name} entra con la herida sucia. Si trae algo m\u00e1s que sangre, el dormitorio lo sabr\u00e1 pronto.`; } },
+    ],
+  },
+  {
+    id: 'arr_armado', title: 'Grupo armado \u00abamigable\u00bb', icon: '\ud83d\udd2b',
+    text: 'Tres personas armadas dicen querer unirse. Sonr\u00eden demasiado f\u00e1cil.',
+    condition: st => st.day >= 4,
+    apply: () => {},
+    options: [
+      { label: 'Aceptarlos', fx: st => { st.addNewcomer({ title: 'Soldado', skill: 'soldado' }); st.addNewcomer({ title: 'Soldado', skill: 'soldado' }); if (Math.random() < 0.3) { st.resources.comida = Math.max(0, st.resources.comida - 6); const v = st.randomHealthySurvivor(); if (v) st.addCondition(v, 'herida_grave'); return 'Era un caballo de Troya. De noche robaron el almac\u00e9n y dejaron a alguien sangrando al irse.'; } st.moralAll(-2); return 'Se integran sin dramas. Tener soldados en la puerta da otra seguridad\u2026 y otra clase de miedo.'; } },
+      { label: 'Desarmarlos primero', fx: st => { st.resources.chatarra += 3; st.addNewcomer({ title: 'Soldado', skill: 'soldado' }); st.factionShift('custodios', 4); return 'Entregan las armas a la entrada. Se quedan solo uno; los dem\u00e1s prefieren no quedarse sin hierro.'; } },
+      { label: 'Rechazarlos', fx: st => { st.moralAll(-2); return 'Cerr\u00e1is la compuerta despacio, sin hacer movimientos bruscos. Se van riendo. Es peor que si gritaran.'; } },
+      { label: 'Atacarlos', fx: st => { st.moralAll(-8); if (st.doorDefense() >= 4) { st.resources.chatarra += 4; st.resources.comida = Math.max(0, st.resources.comida + 3); st.factionShift('custodios', 5); return 'Ventaja abrumadora: caen antes de reaccionar. Recuperas sus armas y suministros. Nadie celebra.'; } const v = st.randomHealthySurvivor(); if (v) st.addCondition(v, 'herida_grave'); st.moralAll(-4); return 'Los armados eran mejores tiradores. Hay un herido grave y tres siluetas que se alejan jurando volver.'; } },
+    ],
+  },
+  {
+    id: 'arr_huidos', title: 'Huidos de otro refugio', icon: '\ud83c\udf19',
+    text: 'Escaparon de otro refugio por la tiran\u00eda de su Administrador. Traen informaci\u00f3n fresca.',
+    condition: st => st.day >= 6,
+    apply: () => {},
+    options: [
+      { label: 'Aceptarlos y escucharlos', fx: st => { st.addNewcomer(); st.addNewcomer(); st.moralAll(2); st.nextEventIn = (st.nextEventIn || 0) + 24; return 'Su relato sobre el otro refugio te ense\u00f1a rutas, defensas y puntos d\u00e9biles. Informaci\u00f3n que vale por dos personas.'; } },
+      { label: 'Usar la informaci\u00f3n y echarlos', fx: st => { st.factionShift('custodios', 4); st.moralAll(-3); st.nextEventIn = (st.nextEventIn || 0) + 24; return 'Te cuentan todo con la promesa de entrar. Luego abres la escotilla. Los custodios asienten; el resto mira hacia otro lado.'; } },
+      { label: 'Entregarlos al otro refugio', fx: st => { st.factionShift('renacentistas', -8); st.factionShift('custodios', 6); st.moralAll(-6); return 'Los encadenas a la verja para que los recojan. El refugio entero entiende qu\u00e9 clase de Administrador eres.'; } },
+    ],
+  },
+  {
+    id: 'arr_sospechoso', title: 'Persona sospechosa', icon: '\ud83d\udc41\ufe0f',
+    text: 'Llega solo. Sus respuestas son vagas, su comportamiento extra\u00f1o. No sabe decir de d\u00f3nde viene.',
+    condition: () => true,
+    apply: () => {},
+    options: [
+      { label: 'Aceptar con vigilancia', fx: st => { const s = st.addNewcomer(); if (Math.random() < 0.35) { st.resources.comida = Math.max(0, st.resources.comida - 4); st.resources.chatarra = Math.max(0, st.resources.chatarra - 2); return `Era un esp\u00eda. ${s.name} desapareci\u00f3 de madrugada con provisiones.`; } return `${s.name} resulta ser solo un traumatizado. Trabaja duro, habla poco.`; } },
+      { label: 'Rechazarlo', fx: st => { st.moralAll(-2); return 'Lo mandas al yermo sin respuestas. Quiz\u00e1 era nadie. Quiz\u00e1 era alguien.'; } },
+      { label: 'Encerrarlo para interrogarlo', fx: st => { if (st.prisonCapacity() > st.prisonerCount()) { const s = st.addNewcomer(); st.imprison(s); st.factionShift('custodios', 4); st.moralAll(-2); return `${s.name} despierta entre rejas. Confiesa en dos d\u00edas: era un explorador al servicio de otro refugio.`; } return 'No hay celdas libres. Lo interrogas a la luz de una l\u00e1mpara y lo sueltas con una advertencia.'; } },
+    ],
+  },
+  {
+    id: 'arr_emisario', title: 'Emisario de otro refugio', icon: '\ud83d\udcec',
+    text: 'Un representante oficial de otro refugio llega a negociar: comercio, alianza\u2026 o advertencias.',
+    condition: st => st.day >= 8,
+    apply: () => {},
+    options: [
+      { label: 'Recibirlo', fx: st => { st.resources.semillas = (st.resources.semillas || 0) + 2; st.resources.comida += 2; st.factionShift('renacentistas', 3); return 'El trueque es justo: semillas y comida a cambio de buena palabra. Hay un refugio m\u00e1s al otro lado de la radio.'; } },
+      { label: 'Ignorarlo', fx: st => { st.moralAll(-1); return 'Lo dejas plantado ante la compuerta cerrada. Su refugio no olvidar\u00e1 el gesto.'; } },
+      { label: 'Matarlo', fx: st => { st.factionShift('renacentistas', -10); st.factionShift('custodios', 3); st.moralAll(-8); return 'El emisario cae a metros de la puerta, con el saludo a\u00fan en la boca. Los mensajeros dejan de venir.'; } },
+      { label: 'Tomarlo como reh\u00e9n', fx: st => { st.factionShift('custodios', 5); st.moralAll(-5); return 'Lo encierran en el almac\u00e9n. Su refugio lo querr\u00e1 de vuelta\u2026 y pagar\u00e1 algo por \u00e9l.'; } },
+    ],
+  },
+  {
+    id: 'arr_fanatico', title: 'Superviviente fanático', icon: '\ud83d\ude4f',
+    text: 'Predica que el Colapso fue un castigo divino y que \u00e9l tiene una misi\u00f3n. Habla con una calma inquietante.',
+    condition: () => true,
+    apply: () => {},
+    options: [
+      { label: 'Aceptarlo', fx: st => { st.addNewcomer({ title: 'Predicador', skill: 'maestro' }); st.factionShift('devotos', 10); st.factionShift('renacentistas', -5); return 'Los Devotos lo reciben como una se\u00f1al. Los renacentistas piden que no se le ocurra predicar en el comedor.'; } },
+      { label: 'Rechazarlo', fx: st => { st.factionShift('devotos', -6); return 'Los Devotos ven el rechazo como una prueba m\u00e1s de tu ceguera.'; } },
+      { label: 'Encerrarlo', fx: st => { if (st.prisonCapacity() > st.prisonerCount()) { const s = st.addNewcomer({ title: 'Predicador', skill: 'maestro' }); st.imprison(s); st.factionShift('devotos', -8); st.factionShift('custodios', 4); return `${s.name} predica desde la celda. Sus dichos suenan m\u00e1s fuertes entre rejas, no m\u00e1s d\u00e9biles.`; } return 'No hay celdas libres. Se marcha maldiciendo tu nombre para sus fieles.'; } },
+    ],
+  },
+  {
+    id: 'arr_nino', title: 'Ni\u00f1o solo', icon: '\ud83d\udc76',
+    text: 'Un menor llega solo a la puerta. No sabe bien c\u00f3mo lleg\u00f3 hasta ah\u00ed.',
+    condition: () => true,
+    apply: () => {},
+    options: [
+      { label: 'Aceptarlo', fx: st => { st.addNewcomer({ title: 'Ni\u00f1o del refugio', skill: 'ninguno' }); st.moralAll(10); st.resources.comida = Math.max(0, st.resources.comida - 1); return 'Lo envuelven en mantas y le dan sopa. Esa noche duerme mejor que toda la gente adulta del refugio.'; } },
+      { label: 'Buscar a su familia', fx: st => { st.resources.comida = Math.max(0, st.resources.comida - 2); st.moralAll(5); return 'Un par de exploradores lo siguen de vuelta. Encuentran las ruinas de una caravana y al ni\u00f1o de regreso en la puerta, ya con un nombre.'; } },
+      { label: 'Rechazarlo', fx: st => { st.moralAll(-15); st.factionShift('renacentistas', -6); return 'Un ni\u00f1o, solo, de vuelta al yermo. Hay silencios que pesan m\u00e1s que los derrumbes.'; } },
+    ],
+  },
+  {
+    id: 'arr_agresivo', title: 'Grupo desesperado y agresivo', icon: '\u26a0\ufe0f',
+    text: 'Llegan personas al l\u00edmite. Amenazan con atacar si no se les deja entrar.',
+    condition: st => st.day >= 4,
+    apply: () => {},
+    options: [
+      { label: 'Dejarlos entrar', fx: st => { st.resources.comida = Math.max(0, st.resources.comida - 6); st.moralAll(-4); for (let i = 0; i < 3; i++) st.addNewcomer(); return 'Entran como due\u00f1os, no como invitados. Boca llena, dientes afilados.'; } },
+      { label: 'Negociar (comida 5)', fx: st => { if (st.resources.comida >= 5) { st.resources.comida -= 5; return 'Raciones para el camino y la puerta se cierra sin sangre. Ma\u00f1ana tendr\u00e1n hambre otra vez, pero hoy no es tu problema.'; } return 'No tienes con qu\u00e9 negociar. Se dan cuenta. La situaci\u00f3n empeora.'; } },
+      { label: 'Disuadirlos por la fuerza', fx: st => { if (st.doorDefense() >= 3) { st.factionShift('custodios', 4); return 'Vuestras armas a la vista bastan. Retroceden maldiciendo, demasiado hambrientos para pelear.'; } const v = st.randomHealthySurvivor(); if (v) st.addCondition(v, 'herida_leve'); st.moralAll(-4); return 'Se atreven a más de lo esperado. Hay un herido leve y unos cuantos suministros menos.'; } },
+      { label: 'Abrir fuego', fx: st => { st.moralAll(-8); st.factionShift('custodios', 5); st.factionShift('renacentistas', -6); return 'Disparan primero desde tu lado. Cuando el humo baja, la escotilla est\u00e1 salpicada. Nadie dice nada durante d\u00edas.'; } },
+    ],
+  },
+  {
+    id: 'arr_masiva', title: 'Llegada masiva', icon: '\ud83d\udce3',
+    text: 'Una multitud enorme aparece frente al refugio. Diez personas, doce, m\u00e1s\u2026 todas pidiendo entrar a la vez.',
+    condition: st => st.day >= 10,
+    apply: () => {},
+    options: [
+      { label: 'Aceptar a todos', fx: st => { const n = 8 + Math.floor(Math.random() * 5); for (let i = 0; i < n; i++) st.addNewcomer(); st.resources.comida = Math.max(0, st.resources.comida - 8); st.moralAll(6); return `Entran ${n} personas. El refugio nunca ha estado tan vivo\u2026 ni tan cerca de quedarse sin nada.`; } },
+      { label: 'Seleccionar a algunos', fx: st => { for (let i = 0; i < 4; i++) st.addNewcomer(); st.moralAll(-2); return 'Eliges manos fuertes y oficios \u00fatiles. El resto de la multitud grita tu nombre como un insulto mientras la compuerta baja.'; } },
+      { label: 'Cerrar la puerta', fx: st => { st.moralAll(-14); st.factionShift('esc\u00e9pticos', -8); return 'La imagen de decenas de rostros contra la reja seguir\u00e1 en las pesadillas del refugio. Incluida la tuya.'; } },
+    ],
+  },
+  {
+    id: 'arr_noticias', title: 'El que trae malas noticias', icon: '\ud83d\udce8',
+    text: 'Un viajero cuenta algo importante: habla de un peligro que se acerca, de un refugio destruido, de una zona nueva en el yermo.',
+    condition: () => true,
+    apply: () => {},
+    options: [
+      { label: 'Creerle', fx: st => { st.resources.comida = Math.max(0, st.resources.comida - 2); st.nextEventIn = (st.nextEventIn || 0) + 12; st.moralAll(-2); return 'Reforzas la puerta y haces reservas. Quiz\u00e1 gastaste comida en un cuento. Quiz\u00e1 acabas de comprarle unas semanas al refugio.'; } },
+      { label: 'Desconfiar', fx: st => { st.factionShift('esc\u00e9pticos', 2); return 'Lo mandas a paseo. Esa misma noche el viento trae humo desde el este. O quiz\u00e1 era solo el viento.'; } },
+      { label: 'Investigar', fx: st => { const libre = st.survivors.find(s => !s.dead && !s.exp && !s.prisoner && s.task.type !== 'trabajar'); if (!libre) return 'No tienes a nadie libre para verificarlo. La informaci\u00f3n se enfr\u00eda en tu escritorio.'; if (Math.random() < 0.6) { st.nextEventIn = (st.nextEventIn || 0) + 24; st.moralAll(2); return `${libre.name} confirma la historia: hay peligro real al este. La gente respira m\u00e1s tranquila sabiendo que el Administrador no duerme.`; } return `${libre.name} no encuentra nada de lo que contaba. Un cuentero m\u00e1s en el yermo.`; } },
+    ],
+  },
+  {
+    id: 'arr_desertor', title: 'Desertor de los saqueadores', icon: '\ud83e\udeb6\u200d\u2642\ufe0f',
+    text: 'Un antiguo saqueador dice querer abandonar esa vida. Lleva cicatrices y sabe demasiado sobre los campamentos enemigos.',
+    condition: st => st.day >= 6,
+    apply: () => {},
+    options: [
+      { label: 'Aceptarlo', fx: st => { const s = st.addNewcomer({ title: 'Desertor', skill: 'soldado' }); st.resources.chatarra += 2; st.moralAll(-2); st.factionShift('custodios', -3); if (Math.random() < 0.3) { st.resources.comida = Math.max(0, st.resources.comida - 5); const v = st.randomHealthySurvivor(); if (v) st.addCondition(v, 'herida_leve'); return `${s.name} tra\u00eda un plan: sus antiguos compa\u00f1eros golpearon el almac\u00e9n siguiendo su mapa mental. La confianza sale cara.`; } return `${s.name} conoce cada campamento de la zona. Su conocimiento vale oro; su pasado, desconfianza.`; } },
+      { label: 'Usar su informaci\u00f3n y echarlo', fx: st => { st.resources.chatarra += 3; st.moralAll(-3); return 'Cuenta todo a cambio de la promesa de entrar. La promesa caduca al cerrarse la compuerta.'; } },
+      { label: 'Ejecutarlo', fx: st => { st.factionShift('custodios', 5); st.moralAll(-8); st.stats.survivorsLost += 1; return 'El desierto no perdona a los saqueadores, dices. El refugio duda de si esa justicia te corresponde a ti.'; } },
+      { label: 'Encerrarlo', fx: st => { if (st.prisonCapacity() > st.prisonerCount()) { const s = st.addNewcomer({ title: 'Desertor', skill: 'soldado' }); st.imprison(s); st.factionShift('custodios', 3); return `${s.name} espera juicio en una celda. Su destino se decide cuando t\u00fa decidas.`; } return 'No hay celdas libres. Lo dejas marchar con una advertencia; sus sue\u00f1os de empezar de nuevo mueren en la verja.'; } },
+    ],
+  },
+];
+
+export const ARRIVAL_POOLS = {
+  comun: ['arr_solitario', 'arr_refugiados', 'arr_especialista', 'arr_familia', 'arr_herido', 'arr_noticias'],
+  medio: ['arr_nino', 'arr_fanatico', 'arr_huidos', 'arr_emisario', 'arr_desertor'],
+  peligro: ['arr_armado', 'arr_sospechoso', 'arr_agresivo', 'arr_masiva'],
+};
+
 export const NEWCOMER_STORIES = ['Ha llegado sola desde la superficie', 'La radio la atrajo con las emisiones', 'La expulsaron de otro refugio', 'Caminó tres días por el yermo'];
