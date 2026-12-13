@@ -6,7 +6,7 @@ import {
   quarantineSurvivor, releaseQuarantine,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
-import { artSrc } from './art.js';
+import { artSrc, perfilSrc } from './art.js';
 import { saveGame, loadGame, clearSave } from './storage.js';
 import { reset } from './state.js';
 import { ROOM_TYPES, FACTIONS, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, RESOURCES, SKILLS } from './data.js';
@@ -233,19 +233,47 @@ function defaultHint() {
   return 'Selecciona un superviviente (panel o refugio) y haz clic en una sala para asignarle tarea. La pestaña Yermo envía expediciones.';
 }
 
+function perfilFoto(s) {
+  const wrap = el('div', 'carnet-foto');
+  const initials = el('div', 'carnet-iniciales', s.name.split(/\s+/).map(p => p[0]).slice(0, 2).join(''));
+  initials.style.borderColor = s.color;
+  const img = document.createElement('img');
+  img.className = 'carnet-foto-img';
+  img.alt = s.name;
+  img.addEventListener('load', () => { initials.style.display = 'none'; img.style.display = 'block'; });
+  img.addEventListener('error', () => { img.style.display = 'none'; initials.style.display = 'flex'; });
+  img.style.display = 'none';
+  img.src = perfilSrc(s);
+  wrap.append(img, initials);
+  return wrap;
+}
+
 function buildCards() {
   const panel = document.getElementById('panel');
   panel.innerHTML = '';
   cardRefs.clear();
+  const panelHead = el('div', 'carnet-panel-head', 'REGISTRO DE MORADORES');
+  panel.appendChild(panelHead);
   for (const s of state.survivors) {
-    const card = el('div', 'survivor-card');
+    const card = el('div', 'survivor-card carnet');
     card.dataset.id = String(s.id);
     if (s.dead) card.classList.add('dead');
 
+    const carnetHead = el('div', 'carnet-head', 'REFUGIO · IDENTIFICACIÓN');
+    card.appendChild(carnetHead);
+
+    const carnetMain = el('div', 'carnet-main');
+    carnetMain.appendChild(perfilFoto(s));
+
+    const carnetData = el('div', 'carnet-data');
     const title = el('h3', null, s.name);
     title.style.color = s.color;
-    const role = el('div', 'role', `${s.role} · ${skillNames(s)}` + (s.dead ? ' · ☠️ Fallecido' : ''));
-    card.append(title, role);
+    const role = el('div', 'role', `${s.role}`);
+    const skills = el('div', 'carnet-skills', `${skillNames(s)}`);
+    const idLine = el('div', 'carnet-id', `EXPEDIENTE Nº ${String(s.id).padStart(3, '0')}${s.dead ? ' · ☠️ FALLECIDO' : ''}`);
+    carnetData.append(title, role, skills, idLine);
+    carnetMain.appendChild(carnetData);
+    card.appendChild(carnetMain);
 
     const bars = {};
     for (const b of barDefs) {
@@ -380,6 +408,14 @@ function renderRefugio(body) {
 }
 
 function renderGobierno(body) {
+  const oficina = artSrc('administrador');
+  if (oficina) {
+    const img = document.createElement('img');
+    img.className = 'room-art oficina-art';
+    img.alt = 'Oficina del Administrador';
+    img.src = oficina;
+    body.appendChild(img);
+  }
   body.appendChild(el('div', 'tab-note', 'Decretos de la Oficina del Administrador. Cada uno tiene precio social: observa las facciones.'));
   for (const d of DECREES) {
     const box = el('div', 'room-row');

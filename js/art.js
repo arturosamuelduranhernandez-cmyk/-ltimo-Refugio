@@ -8,7 +8,19 @@ const ART = {
   recreacion: 'art/recreacion-{n}.jpg',
   armas: 'art/armas-1.jpg',
   radio: 'art/radio-1.jpg',
+  puerta: 'art/puerta-{n}.jpg',
+  correccional: 'art/correccional-{n}.jpg',
+  administrador: 'art/administrador-1.jpg',
 };
+
+function slug(nombre) {
+  return nombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 const cache = new Map();
 
@@ -36,4 +48,9 @@ export function artFor(roomId, level) {
   if (!src) return null;
   const img = artImage(src);
   return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+export function perfilSrc(survivor) {
+  if (!survivor) return null;
+  return `art/perfil-${slug(survivor.name)}.jpg`;
 }

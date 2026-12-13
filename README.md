@@ -112,7 +112,11 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 
 ## Dirección de arte
 
-Las artes conceptuales del proyecto (carpeta `art/`) están integradas en el prototipo: el Generador, la Potabilizadora, el Invernadero, las Viviendas, el Colmenar, la Granja y la Sala Recreativa muestran su ilustración según el nivel de la sala, tanto en el refugio como en los paneles. La Sala de Armas y la Estación de Radio usan su arte único.
+Las artes conceptuales del proyecto (carpeta `art/`) están integradas en el prototipo: Generador, Potabilizadora, Invernadero, Viviendas, Colmenar, Granja, Sala Recreativa, Puerta y Correccional muestran su ilustración según el nivel de la sala, tanto en el refugio como en los paneles. La Sala de Armas y la Estación de Radio usan su arte único (no cambian al subir de nivel), y la Oficina del Administrador ilumina la pestaña de Gobierno.
+
+La interfaz del juego es la **consola del Administrador**: terminal de fósforo ámbar sobre fondo oscuro, con líneas de barrido CRT, tipografía monoespaciada y marcos de computadora de época.
+
+Los moradores se presentan como **carnets de identificación** (foto de perfil, expediente, cargo y aptitudes). Para que cada morador muestre su retrato, sube su foto a `art/` con el nombre `perfil-<nombre>.jpg` en minúsculas y sin acentos (por ejemplo `perfil-marta.jpg`, `perfil-andres.jpg`, `perfil-oscar.jpg`); los nombres válidos son los del pool del juego: Marta, Andrés, Lucía, Elena, Tomás, Rosa, Iván, Carmen, Pablo, Nuria, Sergio, Aurora, Vega, Matías, Alba, Óscar, Inés y Bruno. Sin foto, el carnet muestra las iniciales.
 
 ## Tecnología
 
