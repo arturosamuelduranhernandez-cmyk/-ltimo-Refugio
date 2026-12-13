@@ -4,6 +4,7 @@ import {
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
+import { artSrc } from './art.js';
 import { saveGame, loadGame, clearSave } from './storage.js';
 import { reset } from './state.js';
 import { ROOM_TYPES, FACTIONS, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, RESOURCES, SKILLS } from './data.js';
@@ -295,6 +296,14 @@ function renderRefugio(body) {
     const head = el('div', 'room-head');
     head.append(el('span', null, `${def.icon} ${def.name}`), el('span', 'room-level', `Nv ${room.level}`));
     box.appendChild(head);
+    const src = artSrc(room.id, room.level);
+    if (src) {
+      const img = document.createElement('img');
+      img.className = 'room-art';
+      img.src = src;
+      img.alt = def.name;
+      box.appendChild(img);
+    }
     const detail = [];
     if (def.produces) detail.push(`Produce: ${Object.entries(def.produces).map(([r, rates]) => `${rates[room.level - 1]}/día ${iconOf(r)}`).join(', ')}`);
     if (def.energiaUse) detail.push(`Consumo: ${def.energiaUse * room.level} ⚡/día`);
@@ -320,6 +329,14 @@ function renderRefugio(body) {
     for (const def of unbuilt) {
       const box = el('div', 'room-row');
       box.appendChild(el('div', 'room-head', `${def.icon} ${def.name}`));
+      const src = artSrc(def.id, 1);
+      if (src) {
+        const img = document.createElement('img');
+        img.className = 'room-art';
+        img.src = src;
+        img.alt = def.name;
+        box.appendChild(img);
+      }
       box.appendChild(el('div', 'room-detail', `Coste: ${fmtCost(def.buildCost)}`));
       const btn = el('button', null, `Construir (${fmtCost(def.buildCost)})`);
       btn.dataset.action = 'build';

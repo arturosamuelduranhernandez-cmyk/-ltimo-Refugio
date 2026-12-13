@@ -162,6 +162,16 @@ body {
   padding: 8px;
   margin-bottom: 8px;
 }
+
+.room-art {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  filter: saturate(0.85) brightness(0.92);
+}
 .room-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
 .room-level { color: var(--accent); }
 .room-detail { font-size: 11px; color: var(--muted); line-height: 1.4; margin-bottom: 5px; }

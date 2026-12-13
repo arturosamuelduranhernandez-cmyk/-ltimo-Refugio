@@ -1,5 +1,6 @@
 import { state, roomType } from './state.js';
 import { roomWorkers } from './sim.js';
+import { artFor } from './art.js';
 
 const W = 960;
 const H = 540;
@@ -111,6 +112,22 @@ function drawShelter(ctx) {
       const def = roomType(room.id);
       ctx.fillStyle = room.broken ? '#241413' : '#242019';
       ctx.fillRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
+      const art = artFor(room.id, room.level);
+      if (art) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
+        ctx.clip();
+        const iw = art.naturalWidth;
+        const ih = art.naturalHeight;
+        const scale = Math.max((rect.w - 4) / iw, (rect.h - 4) / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        ctx.drawImage(art, rect.x + 2 + ((rect.w - 4) - dw) / 2, rect.y + 2 + ((rect.h - 4) - dh) / 2, dw, dh);
+        ctx.fillStyle = room.broken ? 'rgba(60,15,12,0.55)' : 'rgba(10,8,6,0.38)';
+        ctx.fillRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
+        ctx.restore();
+      }
       ctx.strokeStyle = state.selectedRoom === room.id ? '#c8963e' : '#3d3529';
       ctx.lineWidth = state.selectedRoom === room.id ? 3 : 2;
       ctx.strokeRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);

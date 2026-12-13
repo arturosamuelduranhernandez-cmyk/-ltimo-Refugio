@@ -45,6 +45,10 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 5. Los eventos y encuentros abren ventanas de decisión que pausan el juego.
 6. Controles: pausa y velocidad 1×/3×, más 💾 Guardar, 📂 Cargar y 🔄 Reiniciar.
 
+## Dirección de arte
+
+Las artes conceptuales del proyecto (carpeta `art/`) están integradas en el prototipo: el Generador, la Potabilizadora, el Invernadero, las Viviendas, el Colmenar, la Granja y la Sala Recreativa muestran su ilustración según el nivel de la sala, tanto en el refugio como en los paneles. La Sala de Armas y la Estación de Radio usan su arte único.
+
 ## Tecnología
 
 - JavaScript pánico (ES modules) + Canvas 2D, sin dependencias ni build.
