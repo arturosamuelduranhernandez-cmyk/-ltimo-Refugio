@@ -517,6 +517,17 @@ export const INTERNAL_EVENTS = [
       { label: 'Quemar la zona afectada', fx: st => { st.resources.semillas = Math.max(0, st.resources.semillas - 1); st.resources.comida = Math.max(0, st.resources.comida - 2); return 'El fuego acaba con la plaga… y con buena parte del cultivo.'; } },
     ],
   },
+  {
+    id: 'denuncia_delito', title: 'Denuncia de delito', icon: '\u2696\ufe0f',
+    text: 'Un morador fue sorprendido robando raciones y medicinas del almac\u00e9n. El refugio entero espera tu veredicto.',
+    condition: st => st.survivors.some(s => !s.dead && !s.exp && !s.prisoner),
+    apply: () => {},
+    options: [
+      { label: 'Encarcelarlo', fx: st => { const cand = st.survivors.find(s => !s.dead && !s.exp && !s.prisoner); if (!cand) return 'No hay nadie a quien juzgar.'; if (!st.imprison(cand)) return `${cand.name} queda bajo arresto domiciliario por falta de celdas. El refugio murmura.`; return `${cand.name} pasa sus primeras noches entre rejas. A algunos les parece justo; a otros, el comienzo de algo peor.`; } },
+      { label: 'Castigo p\u00fablico', fx: st => { st.moralAll(-6); st.factionShift('custodios', 4); const s = st.randomHealthySurvivor(); if (s) s.moral = Math.max(0, s.moral - 15); return 'Raciones suspendidas y turnos extra. Justicia r\u00e1pida, resentimiento lento.'; } },
+      { label: 'Perdonarlo con una advertencia', fx: st => { st.moralAll(3); st.factionShift('renacentistas', 4); st.factionShift('custodios', -5); return 'Perd\u00f3n y advertencia. Los duros fruncen el ce\u00f1o, pero el comedor respira m\u00e1s tranquilo.'; } },
+    ],
+  },,
 ];
 
 export const NEWCOMER_STORIES = ['Ha llegado sola desde la superficie', 'La radio la atrajo con las emisiones', 'La expulsaron de otro refugio', 'Caminó tres días por el yermo'];

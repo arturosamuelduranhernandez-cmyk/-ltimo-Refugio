@@ -32,6 +32,12 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - El explorador se equipa automáticamente con lo mejor de la armería al partir; las armas mejoran las opciones de combate y las armaduras pueden absorber golpes y reducir heridas del regreso.
 - El equipo vuelve a la armería al regresar. Si el explorador muere en el yermo, se pierde.
 
+### Correccional
+- Sala construible y mejorable: nivel 1 con 2 celdas, nivel 2 con 4 y nivel 3 con 6.
+- En la pestaña **Gobierno** puedes encarcelar a cualquier morador y decidir su régimen: celda común, trabajos forzados (producen chatarra y madera), aislamiento total o reeducación (lo libera en 3 días con la moral recuperada).
+- También puedes liberar o ejecutar. Cada decisión mueve las facciones: los Custodios del Orden aplauden la mano dura; los Renacentistas la detestan. Un preso hundido en la moral puede fugarse.
+- El evento de denuncia de delito te obliga a juzgar: encarcelar, castigo público o perdón.
+
 ### Inventario y dificultad
 - Pestaña **Inventario** con todos los recursos del refugio y el stock de la armería (armas y armaduras por nivel).
 - La interfaz principal solo muestra lo esencial: comida, agua y electricidad.
@@ -67,7 +73,7 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 
 ## Hoja de ruta (próximas iteraciones)
 
-- [ ] Correccional operativo: encarcelar/juzgar moradores
+- [x] Correccional operativo: encarcelar/juzgar moradores
 - [ ] Radio: propaganda, comercio y diplomacia con otros refugios
 - [x] Armas y armaduras para expediciones (Sala de Armas y Armaduras)
 - [ ] Pandemias y cuarentenas

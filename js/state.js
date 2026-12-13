@@ -45,6 +45,7 @@ export function makeSurvivor(background) {
     conditions: [],
     training: null,
     exp: null,
+    prisoner: null,
     dead: false,
   };
 }
@@ -66,6 +67,67 @@ export const helpers = {
     const alive = state.survivors.filter(s => !s.dead);
     if (!alive.length) return 0;
     return alive.reduce((a, s) => a + s.moral, 0) / alive.length;
+  },
+  prisonerCount() {
+    return state.survivors.filter(s => s.prisoner && !s.dead).length;
+  },
+  prisonCapacity() {
+    const room = state.rooms.correccional;
+    if (!room) return 0;
+    const def = roomType('correccional');
+    return def ? def.cells[room.level - 1] : 0;
+  },
+  imprison(s) {
+    if (!s || s.dead || s.exp || s.prisoner) return false;
+    if (state.prisonerCount() >= state.prisonCapacity()) {
+      addLog('El Correccional no tiene celdas libres.');
+      return false;
+    }
+    s.prisoner = { regime: 'celda', days: 0 };
+    s.task = { type: 'preso', roomId: 'correccional' };
+    s.moral = Math.max(0, s.moral - 10);
+    state.factionShift('custodios', 5);
+    state.factionShift('renacentistas', -6);
+    state.moralAll(-4);
+    addLog(`${s.name} ha sido encerrado en el Correccional.`);
+    return true;
+  },
+  setPrisonRegime(s, regime) {
+    if (!s || !s.prisoner) return;
+    s.prisoner.regime = regime;
+    const labels = {
+      celda: 'regresa a su celda',
+      trabajos: 'pasa a trabajos forzados',
+      aislamiento: 'queda en aislamiento total',
+      reeducacion: 'entra en el programa de reeducación',
+    };
+    addLog(`${s.name} ${labels[regime] || 'cambia de régimen'}.`);
+  },
+  releasePrisoner(s, how) {
+    if (!s || !s.prisoner) return;
+    s.prisoner = null;
+    s.task = { type: 'descansar', roomId: 'viviendas' };
+    if (how === 'reeducado') {
+      s.moral = Math.max(s.moral, 45);
+      state.factionShift('escépticos', 5);
+      state.factionShift('renacentistas', 3);
+      addLog(`${s.name} completa la reeducación y sale del Correccional. Parece otra persona.`);
+    } else {
+      s.moral = Math.min(100, s.moral + 5);
+      state.factionShift('escépticos', 3);
+      state.factionShift('renacentistas', 2);
+      addLog(`${s.name} queda en libertad. Algunos lo miran mal; otros, con alivio.`);
+    }
+  },
+  executePrisoner(s) {
+    if (!s || !s.prisoner) return;
+    s.prisoner = null;
+    s.dead = true;
+    state.stats.survivorsLost += 1;
+    state.factionShift('custodios', 8);
+    state.factionShift('renacentistas', -14);
+    state.moralAll(-12);
+    addLog(`${s.name} ha sido ejecutado en el Correccional. El silencio recorre los pasillos.`);
   },
   randomHealthySurvivor() {
     const alive = state.survivors.filter(s => !s.dead && !s.exp);

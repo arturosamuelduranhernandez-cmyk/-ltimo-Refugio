@@ -265,6 +265,10 @@ body {
   font-size: 12px;
 }
 
+.prison-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.prison-btns .pick-btn { width: auto; flex: 1 1 30%; margin-bottom: 0; text-align: center; }
+.danger-btn { border-color: #a04438; color: #d98a7f; }
+
 .pick-btn {
   display: block;
   width: 100%;

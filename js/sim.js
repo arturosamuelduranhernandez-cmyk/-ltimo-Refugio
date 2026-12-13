@@ -294,7 +294,7 @@ export function craftGear(gearId) {
 }
 
 export function assignToRoom(s, roomId) {
-  if (s.dead || s.exp || isNight(state.time)) return;
+  if (s.dead || s.exp || s.prisoner || isNight(state.time)) return;
   const def = roomType(roomId);
   const room = state.rooms[roomId];
   if (!def || !room) return;
@@ -357,7 +357,7 @@ export function freeHorses() {
 }
 
 export function sendExpedition(s, zoneId, focus = null) {
-  if (s.exp || s.dead) return;
+  if (s.exp || s.dead || s.prisoner) return;
   const zone = ZONES.find(z => z.id === zoneId);
   if (!zone) return;
   if (focus && !(zone.loot && zone.loot[focus])) focus = null;
@@ -650,10 +650,42 @@ function tickConsequences(dtH) {
   }
 }
 
+function tickPrisoner(s, dtH) {
+  const p = s.prisoner;
+  p.days += dtH / 24;
+  const dRate = dtH / 24;
+  if (p.regime === 'trabajos') {
+    state.resources.chatarra += 1.5 * dRate;
+    state.resources.madera += 1 * dRate;
+    s.moral = clamp(s.moral - 3 * dRate, 0, 100);
+  } else if (p.regime === 'aislamiento') {
+    s.moral = clamp(s.moral - 5 * dRate, 0, 100);
+  } else if (p.regime === 'reeducacion') {
+    s.moral = clamp(s.moral + 2 * dRate, 0, 60);
+    if (p.days >= 3) helpers.releasePrisoner(s, 'reeducado');
+  } else {
+    s.moral = clamp(s.moral - 1.5 * dRate, 0, 100);
+  }
+  if (s.moral <= 2 && Math.random() < 0.5 * dRate) {
+    s.prisoner = null;
+    s.dead = true;
+    state.stats.survivorsLost += 1;
+    state.factionShift('escépticos', -5);
+    state.moralAll(-6);
+    addLog(`${s.name} se ha fugado del Correccional durante la noche. Se le da por perdido.`);
+  }
+}
+
 function tickSurvivor(s, dtH) {
   if (s.dead) return;
   if (s.exp) {
     tickExpedition(s, dtH);
+    return;
+  }
+  if (s.prisoner) {
+    tickPrisoner(s, dtH);
+    tickSurvivorNeeds(s, dtH);
+    tickConditions(s, dtH);
     return;
   }
   if (isNight(state.time)) {
@@ -702,3 +734,23 @@ export function update(dt) {
 }
 
 export { isNight };
+
+export function imprisonSurvivor(id) {
+  const s = state.survivors.find(x => x.id === id);
+  if (s) helpers.imprison(s);
+}
+
+export function setRegimeById(id, regime) {
+  const s = state.survivors.find(x => x.id === id);
+  if (s) helpers.setPrisonRegime(s, regime);
+}
+
+export function releaseSurvivor(id, how) {
+  const s = state.survivors.find(x => x.id === id);
+  if (s) helpers.releasePrisoner(s, how);
+}
+
+export function executeSurvivor(id) {
+  const s = state.survivors.find(x => x.id === id);
+  if (s) helpers.executePrisoner(s);
+}

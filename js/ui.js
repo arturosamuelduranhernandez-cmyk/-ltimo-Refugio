@@ -2,6 +2,7 @@ import { state, roomType, condLabel } from './state.js';
 import {
   sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
+  imprisonSurvivor, setRegimeById, releaseSurvivor, executeSurvivor,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
 import { artSrc } from './art.js';
@@ -49,6 +50,17 @@ function iconOf(resId) {
   return r ? r.icon : resId;
 }
 
+const REGIME_LABELS = {
+  celda: 'Celda com\u00fan',
+  trabajos: 'Trabajos forzados',
+  aislamiento: 'Aislamiento',
+  reeducacion: 'Reeducaci\u00f3n',
+};
+
+function regimeLabel(reg) {
+  return REGIME_LABELS[reg] || reg;
+}
+
 function resLabel(resId) {
   const r = RESOURCES.find(x => x.id === resId);
   return r ? `${r.icon} ${r.name}` : resId;
@@ -61,6 +73,7 @@ export function statusOfLocal(s) {
     return `${phases[s.exp.phase]} ${zone.name} (${Math.ceil(s.exp.hoursLeft)} h)${s.exp.horse ? ' 🐎' : ''}${s.exp.weapon ? ' ⚔️' : ''}${s.exp.armor ? ' 🛡️' : ''}`;
   }
   if (s.task.type === 'dormir') return 'Durmiendo 😴';
+  if (s.task.type === 'preso') return 'Preso en el Correccional';
   if (s.task.type === 'descansar') return 'Descansando';
   if (s.task.type === 'estudiar') return `Estudiando (${Math.round(s.training || 0)}%)`;
   const def = roomType(s.task.roomId);
@@ -109,6 +122,10 @@ export function initUI(canvas) {
     else if (action === 'craft') craft(id);
     else if (action === 'craftgear') craftGear(id);
     else if (action === 'pick') state.selected = Number(id);
+    else if (action === 'imprison') imprisonSurvivor(Number(id));
+    else if (action === 'regime') setRegimeById(Number(id), btn.dataset.regime);
+    else if (action === 'liberar') releaseSurvivor(Number(id));
+    else if (action === 'ejecutar') executeSurvivor(Number(id));
     else if (action === 'exped') {
       const s = state.survivors.find(x => x.id === state.selected);
       const selEl = tabBody.querySelector(`select[data-focus="${id}"]`);
@@ -371,6 +388,49 @@ function renderGobierno(body) {
     box.appendChild(btn);
     body.appendChild(box);
   }
+  body.appendChild(el('h3', 'tab-sub', '\u26d3\ufe0f Correccional'));
+  const corr = state.rooms.correccional;
+  if (!corr) {
+    body.appendChild(el('div', 'tab-note', 'El Correccional no est\u00e1 construido. Constr\u00fayelo en la pesta\u00f1a Refugio para poder encarcelar y juzgar.'));
+  } else {
+    const presos = state.survivors.filter(s => s.prisoner && !s.dead);
+    const capac = state.prisonCapacity ? state.prisonCapacity() : 0;
+    body.appendChild(el('div', 'tab-note', `Celdas ocupadas: ${presos.length} de ${capac} (nivel ${corr.level}).`));
+    for (const p of presos) {
+      const box = el('div', 'room-row');
+      box.appendChild(el('div', 'room-head', `${p.name} \u2014 ${regimeLabel(p.prisoner.regime)} (${Math.floor(p.prisoner.days)} d\u00eda${Math.floor(p.prisoner.days) === 1 ? '' : 's'})`));
+      box.appendChild(el('div', 'room-detail', `Moral: ${Math.round(p.moral)}%. Trabajos forzados produce chatarra y madera; aislamiento hunde la moral; la reeducaci\u00f3n lo libera en 3 d\u00edas.`));
+      const btns = el('div', 'prison-btns');
+      for (const [reg, lbl] of Object.entries(REGIME_LABELS)) {
+        if (reg === p.prisoner.regime) continue;
+        const b = el('button', 'pick-btn', lbl);
+        b.dataset.action = 'regime';
+        b.dataset.id = String(p.id);
+        b.dataset.regime = reg;
+        btns.appendChild(b);
+      }
+      const bl = el('button', 'pick-btn', 'Liberar');
+      bl.dataset.action = 'liberar';
+      bl.dataset.id = String(p.id);
+      btns.appendChild(bl);
+      const be = el('button', 'pick-btn danger-btn', 'Ejecutar');
+      be.dataset.action = 'ejecutar';
+      be.dataset.id = String(p.id);
+      btns.appendChild(be);
+      box.appendChild(btns);
+      body.appendChild(box);
+    }
+    const libres = state.survivors.filter(s => !s.dead && !s.exp && !s.prisoner);
+    if (presos.length < capac && libres.length) {
+      body.appendChild(el('div', 'tab-note', 'Encarcelar a un morador (baja la moral del refugio):'));
+      for (const s of libres) {
+        const b = el('button', 'pick-btn', `${s.name} \u2014 ${s.role}`);
+        b.dataset.action = 'imprison';
+        b.dataset.id = String(s.id);
+        body.appendChild(b);
+      }
+    }
+  }
   body.appendChild(el('h3', 'tab-sub', 'Facciones internas'));
   for (const f of FACTIONS) {
     const val = Math.round(state.factions[f.id] || 50);
@@ -450,7 +510,7 @@ function renderYermo(body) {
     }
     body.appendChild(el('div', 'tab-note', 'Elige un explorador disponible:'));
     body.appendChild(el('div', 'tab-note', 'Elige un explorador disponible:'));
-    for (const s of state.survivors.filter(x => !x.dead && !x.exp && !x.conditions.some(c => c.id === 'fractura'))) {
+    for (const s of state.survivors.filter(x => !x.dead && !x.exp && !x.prisoner && !x.conditions.some(c => c.id === 'fractura'))) {
       const pick = el('button', 'pick-btn', `${s.name} — ${s.role}`);
       pick.dataset.action = 'pick';
       pick.dataset.id = String(s.id);
