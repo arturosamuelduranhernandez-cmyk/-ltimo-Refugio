@@ -50,6 +50,37 @@ function iconImg(src, cls = 'icon-img') {
   return img;
 }
 
+function iconOrText(resId) {
+  const src = uiIconSrc(resId);
+  return src ? iconImg(src) : document.createTextNode(iconOf(resId));
+}
+
+function costNode(cost) {
+  const span = document.createElement('span');
+  Object.entries(cost).forEach(([res, amount], i) => {
+    if (i) span.appendChild(document.createTextNode(' · '));
+    span.appendChild(document.createTextNode(`${amount} `));
+    span.appendChild(iconOrText(res));
+  });
+  return span;
+}
+
+function resRateNode(res, rate) {
+  const span = document.createElement('span');
+  span.appendChild(document.createTextNode(`${rate} `));
+  span.appendChild(iconOrText(res));
+  return span;
+}
+
+function labelWithIcon(iconId, fallbackIcon, name) {
+  const span = document.createElement('span');
+  const src = uiIconSrc(iconId);
+  if (src) span.appendChild(iconImg(src));
+  else span.appendChild(document.createTextNode(`${fallbackIcon} `));
+  span.appendChild(document.createTextNode(` ${name}`));
+  return span;
+}
+
 function fmtCost(cost) {
   return Object.entries(cost).map(([res, amount]) => `${amount} ${iconOf(res)}`).join(' · ');
 }
@@ -333,7 +364,10 @@ function refreshCards() {
       chip.title = def ? `${def.name}: eficiencia ×${def.eff}` : '';
       ref.condChips.appendChild(chip);
       if (def && def.treat && state.resources[def.treat] > 0 && !s.dead) {
-        const btn = el('button', 'treat-btn', `Curar (${iconOf(def.treat)})`);
+        const btn = el('button', 'treat-btn');
+        btn.appendChild(document.createTextNode('Curar ('));
+        btn.appendChild(iconOrText(def.treat));
+        btn.appendChild(document.createTextNode(')'));
         btn.dataset.cond = c.id;
         ref.condChips.appendChild(btn);
       }
@@ -376,21 +410,42 @@ function renderRefugio(body) {
       img.alt = def.name;
       box.appendChild(img);
     }
-    const detail = [];
-    if (def.produces) detail.push(`Produce: ${Object.entries(def.produces).map(([r, rates]) => `${rates[room.level - 1]}/día ${iconOf(r)}`).join(', ')}`);
-    if (def.energiaUse) detail.push(`Consumo: ${def.energiaUse * room.level} ⚡/día`);
-    if (def.consumes) detail.push(`Gasta: ${Object.entries(def.consumes).map(([r, rates]) => `${rates[room.level - 1]}/día ${iconOf(r)}`).join(', ')}`);
-    if (def.capacity) detail.push(`Literas: ${def.capacity[room.level - 1]}`);
-    if (def.defense) detail.push(`Defensa: ${def.defense[room.level - 1]}`);
-    if (def.horses) detail.push(`Caballos: ${def.horses[room.level - 1]}`);
-    if (def.cells) detail.push(`Celdas: ${def.cells[room.level - 1]}`);
-    if (def.trainSpeed) detail.push(`Formación ×${def.trainSpeed[room.level - 1]}`);
-    if (room.id === 'potabilizadora' && (state.resources.agua_sucia || 0) <= 0) detail.push('SIN AGUA NO POTABLE: no puede producir');
-    if (def.cropYield) detail.push(room.crop > 0 ? `Creciendo: ${(room.crop / 24).toFixed(1)} días` : 'Sin cultivo');
-    box.appendChild(el('div', 'room-detail', detail.join(' · ') + (room.broken ? ' · ⚠ AVERIADA' : '') + (room.dirty ? ' · ⚠ Agua turbia' : '')));
+    const detailEl = el('div', 'room-detail');
+    let started = false;
+    const sep = () => { if (started) detailEl.appendChild(document.createTextNode(' · ')); started = true; };
+    if (def.produces) {
+      sep();
+      detailEl.appendChild(document.createTextNode('Produce: '));
+      Object.entries(def.produces).forEach(([r, rates], i) => {
+        if (i) detailEl.appendChild(document.createTextNode(', '));
+        detailEl.appendChild(resRateNode(r, `${rates[room.level - 1]}/día`));
+      });
+    }
+    if (def.energiaUse) { sep(); detailEl.appendChild(document.createTextNode(`Consumo: ${def.energiaUse * room.level} ⚡/día`)); }
+    if (def.consumes) {
+      sep();
+      detailEl.appendChild(document.createTextNode('Gasta: '));
+      Object.entries(def.consumes).forEach(([r, rates], i) => {
+        if (i) detailEl.appendChild(document.createTextNode(', '));
+        detailEl.appendChild(resRateNode(r, `${rates[room.level - 1]}/día`));
+      });
+    }
+    if (def.capacity) { sep(); detailEl.appendChild(document.createTextNode(`Literas: ${def.capacity[room.level - 1]}`)); }
+    if (def.defense) { sep(); detailEl.appendChild(document.createTextNode(`Defensa: ${def.defense[room.level - 1]}`)); }
+    if (def.horses) { sep(); detailEl.appendChild(document.createTextNode(`Caballos: ${def.horses[room.level - 1]}`)); }
+    if (def.cells) { sep(); detailEl.appendChild(document.createTextNode(`Celdas: ${def.cells[room.level - 1]}`)); }
+    if (def.trainSpeed) { sep(); detailEl.appendChild(document.createTextNode(`Formación ×${def.trainSpeed[room.level - 1]}`)); }
+    if (room.id === 'potabilizadora' && (state.resources.agua_sucia || 0) <= 0) { sep(); detailEl.appendChild(document.createTextNode('SIN AGUA NO POTABLE: no puede producir')); }
+    if (def.cropYield) { sep(); detailEl.appendChild(document.createTextNode(room.crop > 0 ? `Creciendo: ${(room.crop / 24).toFixed(1)} días` : 'Sin cultivo')); }
+    if (room.broken) { sep(); detailEl.appendChild(document.createTextNode('⚠ AVERIADA')); }
+    if (room.dirty) { sep(); detailEl.appendChild(document.createTextNode('⚠ Agua turbia')); }
+    box.appendChild(detailEl);
     if (room.broken || room.dirty) {
       const cost = repairCostOf(room);
-      const rb = el('button', 'repair-btn', `Reparar (${fmtCost(cost)})`);
+      const rb = el('button', 'repair-btn');
+      rb.appendChild(document.createTextNode('Reparar ('));
+      rb.appendChild(costNode(cost));
+      rb.appendChild(document.createTextNode(')'));
       rb.dataset.action = 'repair';
       rb.dataset.id = room.id;
       rb.disabled = Object.entries(cost).some(([r, n]) => (state.resources[r] || 0) < n);
@@ -404,7 +459,10 @@ function renderRefugio(body) {
       box.appendChild(pb);
     }
     if (room.level < 3) {
-      const btn = el('button', null, `Mejorar a Nv ${room.level + 1} (${fmtCost(def.upgradeCost[room.level - 1])})`);
+      const btn = el('button');
+      btn.appendChild(document.createTextNode(`Mejorar a Nv ${room.level + 1} (`));
+      btn.appendChild(costNode(def.upgradeCost[room.level - 1]));
+      btn.appendChild(document.createTextNode(')'));
       btn.dataset.action = 'upgrade';
       btn.dataset.id = room.id;
       box.appendChild(btn);
@@ -426,8 +484,14 @@ function renderRefugio(body) {
         img.alt = def.name;
         box.appendChild(img);
       }
-      box.appendChild(el('div', 'room-detail', `Coste: ${fmtCost(def.buildCost)}`));
-      const btn = el('button', null, `Construir (${fmtCost(def.buildCost)})`);
+      const bdetail = el('div', 'room-detail');
+      bdetail.appendChild(document.createTextNode('Coste: '));
+      bdetail.appendChild(costNode(def.buildCost));
+      box.appendChild(bdetail);
+      const btn = el('button');
+      btn.appendChild(document.createTextNode('Construir ('));
+      btn.appendChild(costNode(def.buildCost));
+      btn.appendChild(document.createTextNode(')'));
       btn.dataset.action = 'build';
       btn.dataset.id = def.id;
       box.appendChild(btn);
@@ -508,14 +572,24 @@ function renderGobierno(body) {
     body.appendChild(el('div', 'tab-note', 'Las enfermedades se contagian entre moradores. Poner a alguien en cuarentena detiene el contagio, pero lo saca de la produccion y le baja la moral.'));
     for (const s of enfermos) {
       const box = el('div', 'room-row');
-      const conds = s.conditions.map(c => condLabel(c.id)).join(', ');
-      box.appendChild(el('div', 'room-head', `${s.name} - ${conds}`));
+      const shead = el('div', 'room-head');
+      shead.appendChild(document.createTextNode(`${s.name} — `));
+      s.conditions.forEach((c, i) => {
+        if (i) shead.appendChild(document.createTextNode(', '));
+        const csrc = condIconSrc(c.id);
+        if (csrc) shead.appendChild(iconImg(csrc, 'icon-img cond-img'));
+        shead.appendChild(document.createTextNode(condLabel(c.id)));
+      });
+      box.appendChild(shead);
       box.appendChild(el('div', 'room-detail', `Salud: ${Math.round(s.health)}%. ${s.cuarentena ? 'En cuarentena (no contagia, no trabaja).' : 'Sin aislar: puede contagiar.'}`));
       const btns = el('div', 'prison-btns');
       for (const c of s.conditions) {
         const def = CONDITIONS[c.id];
         if (def && def.treat && (state.resources[def.treat] || 0) > 0) {
-          const bt = el('button', 'treat-btn', `Curar ${condLabel(c.id)}`);
+          const bt = el('button', 'treat-btn');
+          bt.appendChild(document.createTextNode(`Curar ${condLabel(c.id)} (`));
+          bt.appendChild(iconOrText(CONDITIONS[c.id].treat));
+          bt.appendChild(document.createTextNode(')'));
           bt.dataset.cond = c.id;
           btns.appendChild(bt);
         }
@@ -627,14 +701,21 @@ function renderTaller(body) {
   }
   for (const r of RECIPES) {
     const box = el('div', 'room-row');
-    box.appendChild(el('div', 'room-head', `${r.icon} ${r.name}`));
+    const rhead = el('div', 'room-head');
+    rhead.appendChild(labelWithIcon(r.id, r.icon, r.name));
+    box.appendChild(rhead);
     const faltan = Object.entries(r.cost)
       .filter(([res, n]) => (state.resources[res] || 0) < n)
       .map(([res, n]) => `${n}× ${resLabel(res)}`);
-    const detalle = faltan.length
-      ? `Falta: ${faltan.join(', ')}. La caléndula, el saúco y la miel se consiguen en el Bosque; la tela, en la Ciudad.`
-      : `Coste: ${fmtCost(r.cost)} · En almacén: ${state.resources[r.id] || 0}`;
-    box.appendChild(el('div', 'room-detail', detalle));
+    if (faltan.length) {
+      box.appendChild(el('div', 'room-detail', `Falta: ${faltan.join(', ')}. La caléndula, el saúco y la miel se consiguen en el Bosque; la tela, en la Ciudad.`));
+    } else {
+      const detalle = el('div', 'room-detail');
+      detalle.appendChild(document.createTextNode('Coste: '));
+      detalle.appendChild(costNode(r.cost));
+      detalle.appendChild(document.createTextNode(` · En almacén: ${state.resources[r.id] || 0}`));
+      box.appendChild(detalle);
+    }
     const btn = el('button', null, faltan.length ? 'Faltan materiales' : 'Fabricar');
     btn.dataset.action = 'craft';
     btn.dataset.id = r.id;
@@ -652,8 +733,14 @@ function renderTaller(body) {
   } else {
     for (const g of GEAR) {
       const box = el('div', 'room-row');
-      box.appendChild(el('div', 'room-head', `${g.icon} ${g.name} (nivel ${g.tier})`));
-      box.appendChild(el('div', 'room-detail', `Coste: ${fmtCost(g.cost)} · En armería: ${state.armory[g.kind][g.tier - 1]}`));
+      const ghead = el('div', 'room-head');
+      ghead.appendChild(labelWithIcon(g.id, g.icon, `${g.name} (nivel ${g.tier})`));
+      box.appendChild(ghead);
+      const gdetail = el('div', 'room-detail');
+      gdetail.appendChild(document.createTextNode('Coste: '));
+      gdetail.appendChild(costNode(g.cost));
+      gdetail.appendChild(document.createTextNode(` · En armería: ${state.armory[g.kind][g.tier - 1]}`));
+      box.appendChild(gdetail);
       const btn = el('button', null, 'Fabricar');
       btn.dataset.action = 'craftgear';
       btn.dataset.id = g.id;
