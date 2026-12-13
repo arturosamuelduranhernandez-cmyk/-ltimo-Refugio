@@ -5,10 +5,10 @@ import {
 
 Object.assign(state, helpers);
 
-const EAT_RATE = 1.5 / 24;
-const DRINK_RATE = 2 / 24;
-const HUNGER_RATE = 100 / 48;
-const THIRST_RATE = 100 / 36;
+const EAT_RATE = 4.6 / 24;
+const DRINK_RATE = 5.2 / 24;
+const HUNGER_RATE = 100 / 40;
+const THIRST_RATE = 100 / 30;
 const FATIGUE_AWAKE = 100 / 32;
 const FATIGUE_SLEEP = -100 / 8;
 

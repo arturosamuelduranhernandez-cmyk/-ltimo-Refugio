@@ -49,17 +49,17 @@ export const ROOM_TYPES = [
   },
   {
     id: 'generador', name: 'Generador', icon: '⚡', job: 'trabajar', buildable: false, powered: false,
-    produces: { energia: [30, 55, 90] }, consumes: { combustible: [2, 3, 5] },
+    produces: { energia: [24, 42, 68] }, consumes: { combustible: [2, 4, 6] },
     upgradeCost: [{ madera: 12, chatarra: 12 }, { madera: 20, chatarra: 22 }],
   },
   {
     id: 'potabilizadora', name: 'Potabilizadora', icon: '💧', job: 'trabajar', buildable: false, powered: true,
-    energiaUse: 10, produces: { agua: [10, 16, 24] },
+    energiaUse: 10, produces: { agua: [9, 13, 19] },
     upgradeCost: [{ madera: 10, chatarra: 12 }, { madera: 18, chatarra: 20 }],
   },
   {
     id: 'invernadero', name: 'Invernadero', icon: '🌿', job: 'trabajar', buildable: false, powered: true,
-    energiaUse: 8, produces: { comida: [7, 12, 18] }, uses: { semillas: 0.2 },
+    energiaUse: 8, produces: { comida: [6, 9, 14] }, uses: { semillas: 0.3 },
     upgradeCost: [{ madera: 12, chatarra: 6 }, { madera: 20, chatarra: 10 }],
   },
   {
@@ -100,13 +100,13 @@ export const ROOM_TYPES = [
   {
     id: 'granja', name: 'Granja de Animales', icon: '🐄', job: 'trabajar', buildable: true, powered: false,
     buildCost: { madera: 16, chatarra: 6 },
-    produces: { comida: [4, 7, 11] },
+    produces: { comida: [3, 5, 8] },
     upgradeCost: [{ madera: 14, chatarra: 6 }, { madera: 20, chatarra: 10 }],
   },
   {
     id: 'piscifactoria', name: 'Piscifactoría', icon: '🐟', job: 'trabajar', buildable: true, powered: true,
     buildCost: { madera: 14, chatarra: 10 }, energiaUse: 8,
-    produces: { comida: [3, 6, 10] },
+    produces: { comida: [2, 4, 7] },
     upgradeCost: [{ madera: 12, chatarra: 8 }, { madera: 18, chatarra: 12 }],
   },
   {
@@ -203,7 +203,7 @@ export const ZONES = [
   {
     id: 'ciudad', name: 'Ciudad Abandonada', icon: '🏚️', dist: 12, danger: 0.55,
     desc: 'Chatarra, combustible y medicinas viejas entre edificios inestables.',
-    loot: { chatarra: [2, 5], combustible: [2, 4], tela: [1, 3], semillas: [0, 1] },
+    loot: { chatarra: [2, 5], combustible: [3, 6], tela: [1, 3], semillas: [0, 1] },
   },
   {
     id: 'refugios', name: 'Otros Refugios', icon: '🚪', dist: 16, danger: 0.4,

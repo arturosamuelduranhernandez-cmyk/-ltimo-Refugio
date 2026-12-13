@@ -110,7 +110,7 @@ export function reset() {
   state.speed = 1;
   state.paused = false;
   state.resources = {
-    comida: 14, agua: 14, energia: 12, combustible: 10,
+    comida: 12, agua: 12, energia: 12, combustible: 12,
     madera: 14, chatarra: 8, tela: 4, calendula: 2, sauco: 2, miel: 2,
     semillas: 3, vendaje: 2, jarabe: 2, jarabe_mejorado: 0,
   };
@@ -126,6 +126,10 @@ export function reset() {
   state.survivors[1].defaultJob = 'generador';
   state.survivors[2].defaultJob = 'potabilizadora';
   state.survivors[3].defaultJob = 'viviendas';
+  for (const s of state.survivors) {
+    const def = roomType(s.defaultJob);
+    if (def && def.job) s.task = { type: def.job, roomId: s.defaultJob };
+  }
   state.factions = { supervivencialistas: 50, renacentistas: 45, custodios: 55, 'escépticos': 40, devotos: 35 };
   state.decrees = {};
   state.selected = null;

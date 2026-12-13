@@ -2,7 +2,7 @@
 
 Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirado en *Fallout Shelter* (construcción y gestión) y *This War of Mine* (supervivencia sombría y decisiones morales), según el Documento de Diseño del proyecto. 87 años después del Gran Colapso, eres el nuevo Administrador.
 
-## Prototipo actual (v0.2)
+## Prototipo actual
 
 ### Refugio y construcción
 - 14 tipos de sala del documento de diseño: Puerta, Generador, Potabilizadora, Invernadero, Viviendas, Colmenar, Taller, Universidad, Estación de Radio, Recreación, Granja, Piscifactoría, Establo y Correccional.
@@ -19,6 +19,7 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 ### Exploración (el yermo)
 - 5 zonas: Bosque, Lago, Ciudad Abandonada, Otros Refugios y Campamento de Saqueadores, con distancia, peligro y botín propios.
 - Encuentros narrativos estilo RPG con opciones reales (pelear, huir, negociar, registrar…); el resultado depende de habilidades y del caballo del Establo (más velocidad y mejor huida).
+- Informe de expedición: al volver, el explorador presenta un informe con todo lo obtenido y los daños nuevos sufridos.
 
 ### Salud y crafteo
 - Padecimientos: herida leve/grave, infección, resfriado, intoxicación, fractura y agotamiento. Sin tratamiento empeoran (p. ej. herida → infección).
@@ -30,18 +31,23 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - El explorador se equipa automáticamente con lo mejor de la armería al partir; las armas mejoran las opciones de combate y las armaduras pueden absorber golpes y reducir heridas del regreso.
 - El equipo vuelve a la armería al regresar. Si el explorador muere en el yermo, se pierde.
 
+### Inventario y dificultad
+- Pestaña **Inventario** con todos los recursos del refugio y el stock de la armería (armas y armaduras por nivel).
+- La interfaz principal solo muestra lo esencial: comida, agua y electricidad.
+- Economía exigente: la producción de las salas es justa y el consumo de comida y agua es alto; el generador quema combustible cada día. Los 4 moradores iniciales empiezan ya asignados a sus puestos (invernadero, generador, potabilizadora y viviendas).
+
 ### Otros
 - Ciclo día/noche: de 22:00 a 6:00 todos duermen; la superficie es hostil de noche.
 - Diario del refugio con la crónica de tus días.
 - Guardado y carga de partida: autoguardado cada amanecer, más botones manuales de guardar, cargar y reiniciar.
-- Fin de partida si todos mueren, con pantalla de estadísticas (días sobrevividos, bajas y expediciones) y opción de reiniciar.
+- Fin de partida si todos mueren, con opción de reiniciar.
 
 ## Cómo jugar
 
 1. Sirve el juego con cualquier servidor estático: `npx serve .` o `python3 -m http.server 8000`.
 2. Abre `http://localhost:8000`.
 3. Selecciona un superviviente (panel izquierdo o clic en el refugio) y haz clic en una sala para asignarle tarea (trabajar, descansar o estudiar).
-4. Pestaña **Refugio**: construir y mejorar salas. **Gobierno**: decretos y facciones. **Taller**: medicinas. **Yermo**: enviar expediciones. **Diario**: crónica.
+4. Pestaña **Refugio**: construir y mejorar salas. **Gobierno**: decretos y facciones. **Taller**: medicinas. **Yermo**: enviar expediciones. **Inventario**: recursos y armería. **Diario**: crónica.
 5. Los eventos y encuentros abren ventanas de decisión que pausan el juego.
 6. Controles: pausa y velocidad 1×/3×, más 💾 Guardar, 📂 Cargar y 🔄 Reiniciar.
 
@@ -51,7 +57,7 @@ Las artes conceptuales del proyecto (carpeta `art/`) están integradas en el pro
 
 ## Tecnología
 
-- JavaScript pánico (ES modules) + Canvas 2D, sin dependencias ni build.
+- JavaScript puro (ES modules) + Canvas 2D, sin dependencias ni build.
 - Preparado para empaquetarse como app con **Capacitor** (Android/iOS) o **Electron** (escritorio).
 
 ## Pruebas

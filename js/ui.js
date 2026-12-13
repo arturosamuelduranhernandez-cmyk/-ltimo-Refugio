@@ -22,8 +22,11 @@ const TABS = [
   { id: 'gobierno', name: '🏛️ Gobierno' },
   { id: 'taller', name: '🔨 Taller' },
   { id: 'yermo', name: '🧭 Yermo' },
+  { id: 'inventario', name: '📦 Inventario' },
   { id: 'diario', name: '📖 Diario' },
 ];
+
+const HUD_RESOURCES = ['comida', 'agua', 'energia'];
 
 let activeTab = 'refugio';
 let lastLogVersion = -1;
@@ -282,6 +285,7 @@ function renderTab() {
   else if (activeTab === 'gobierno') renderGobierno(body);
   else if (activeTab === 'taller') renderTaller(body);
   else if (activeTab === 'yermo') renderYermo(body);
+  else if (activeTab === 'inventario') renderInventario(body);
   else if (activeTab === 'diario') renderDiario(body);
 }
 
@@ -466,6 +470,25 @@ function renderYermo(body) {
   }
 }
 
+function renderInventario(body) {
+  body.appendChild(el('h3', 'tab-sub', '📦 Recursos'));
+  for (const r of RESOURCES) {
+    const row = el('div', 'inv-row');
+    row.append(el('span', null, `${r.icon} ${r.name}`), el('span', 'inv-val', String(Math.floor(state.resources[r.id] || 0))));
+    body.appendChild(row);
+  }
+  body.appendChild(el('h3', 'tab-sub', '⚔️ Armería'));
+  for (const kind of ['arma', 'armadura']) {
+    for (let tier = 1; tier <= 3; tier++) {
+      const g = GEAR.find(x => x.kind === kind && x.tier === tier);
+      const row = el('div', 'inv-row');
+      row.append(el('span', null, `${g.icon} ${g.name}`), el('span', 'inv-val', String(state.armory[kind][tier - 1])));
+      body.appendChild(row);
+    }
+  }
+  body.appendChild(el('div', 'tab-note', 'El equipo se fabrica en el Taller (Sala de Armas) y se equipa solo al partir de expedición.'));
+}
+
 function renderDiario(body) {
   const list = el('ul', 'tab-log');
   for (const entry of state.log.slice(0, 25)) {
@@ -584,7 +607,8 @@ export function refreshUI() {
 export function buildHudResources() {
   const wrap = document.querySelector('.hud-res');
   wrap.innerHTML = '';
-  for (const r of RESOURCES) {
+  for (const id of HUD_RESOURCES) {
+    const r = RESOURCES.find(x => x.id === id);
     const span = el('span', null, `${r.icon} `);
     const b = el('b', null, '0');
     b.id = `res-${r.id}`;

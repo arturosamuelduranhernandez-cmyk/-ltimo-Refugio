@@ -198,6 +198,9 @@ body {
 .faction-row .fill { height: 100%; border-radius: 4px; }
 .faction-val { font-size: 11px; width: 24px; text-align: right; color: var(--muted); }
 
+.inv-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 4px 2px; border-bottom: 1px dashed var(--border); }
+.inv-val { color: var(--accent); font-variant-numeric: tabular-nums; }
+
 .tab-log { list-style: none; margin: 0; padding: 0; }
 .tab-log li { font-size: 11px; padding: 5px 3px; border-bottom: 1px dashed var(--border); line-height: 1.4; }
 .tab-log li .when { color: var(--muted); font-size: 10px; display: block; }
