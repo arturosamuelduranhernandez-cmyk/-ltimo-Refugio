@@ -213,6 +213,8 @@ export function reset() {
   state.arcTimer = 72 + Math.random() * 48;
   state.arc2 = { step: 0, flags: {} };
   state.arc2Timer = 240 + Math.random() * 48;
+  state.legado = { step: 0, flags: {} };
+  state.legadoTimer = 120 + Math.random() * 48;
   state.camino = { supervivencia: 0, renacimiento: 0, autoridad: 0, aislamiento: 0, expansion: 0 };
   state.gameOver = false;
   state.stats = { daysSurvived: 1, survivorsLost: 0, expeditionsDone: 0 };

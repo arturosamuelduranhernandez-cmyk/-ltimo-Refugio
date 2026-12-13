@@ -836,4 +836,74 @@ export const SUPERFICIE_EVENTS = [
   },
 ];
 
+export const LEGADO_EVENTS = [
+  {
+    id: 'lg1_ordenes', title: 'Las \u00f3rdenes borradas', icon: '\ud83d\uddc4', arc: true, arcTitle: 'El Legado del Anterior Administrador',
+    text: 'Revisando el archivo de la oficina aparece un legajo con p\u00e1ginas raspadas a cuchillo. Debajo de la tinta borrada se leen \u00f3rdenes firmadas por \u00e9l: transferencias de moradores a \u00abel ala este\u00bb durante los a\u00f1os de hambre. Nadie recuerda a nadie trasladado al ala este. El ala este est\u00e1 sellada desde antes de que llegaras.',
+    condition: st => st.legado && st.legado.step === 0 && st.arc && st.arc.step >= 99 && st.arc.flags.final && st.arc.flags.final !== 'quemado' && st.day >= 25,
+    apply: () => {},
+    options: [
+      { label: 'Investigar el ala este', fx: st => { st.legado.flags.ordenes = 'investigando'; st.legado.step = 1; st.factionShift('renacentistas', 2); st.caminoShift('renacimiento', 2); return 'Consigues la llave del sellado sin levantar preguntas. Detr\u00e1s de la compuerta hay pasillo, oscuridad, y un olor que no es de abandono: es de encierro largo.'; } },
+      { label: 'Archivarlo con la verdad ya conocida', fx: st => { st.legado.flags.ordenes = 'archivado'; st.legado.flags.final2 = 'archivada'; st.legado.step = 99; st.factionShift('esc\u00e9pticos', 2); st.caminoShift('autoridad', 1); return 'Ya sabes lo que importaba saber. El legajo entra en la caja fuerte con el resto. Hay tumbas que no hacen falta visitar dos veces.'; } },
+      { label: 'Terminar de borrar las \u00f3rdenes', fx: st => { st.legado.flags.ordenes = 'borrado'; st.legado.flags.final2 = 'tapada'; st.legado.step = 99; st.factionShift('custodios', 2); st.caminoShift('autoridad', 2); return 'Raspas las p\u00e1ginas restantes con el mismo cuchillo. El archivo vuelve a decir lo que siempre dijo: nada. Pero t\u00fa sabes d\u00f3nde est\u00e1 el ala este.'; } },
+    ],
+  },
+  {
+    id: 'lg2_testigo', title: 'El testigo del ala este', icon: '\ud83d\udc41', arc: true, arcTitle: 'El Legado del Anterior Administrador',
+    text: 'Una de las moradoras m\u00e1s viejas te espera al salir del sellado. Lo sabe. Estuvo all\u00ed la noche de las \u00abtransferencias\u00bb: gente elegida por listas, escoltada por la guardia de entonces, la misma que hoy respalda a los Custodios del Orden. Firm\u00f3 las entradas un hombre que a\u00fan vive en el refugio.',
+    condition: st => st.legado && st.legado.step === 1 && st.day >= 30,
+    apply: () => {},
+    options: [
+      { label: 'Interrogarla en privado', fx: st => { st.legado.flags.testigo = 'interrogada'; st.legado.step = 2; st.factionShift('custodios', -2); st.caminoShift('autoridad', 1); return 'Habla bajito, con nombres y fechas exactas. Pide una sola cosa a cambio: que nadie sepa que habl\u00f3. La guardia de entonces a\u00fan tiene amigos.'; } },
+      { label: 'Convocarla ante el refugio', fx: st => { st.legado.flags.testigo = 'publica'; st.legado.step = 2; st.moralAll(2); st.factionShift('custodios', -3); st.factionShift('renacentistas', 2); st.caminoShift('renacimiento', 1); return 'Cuenta lo que vio ante el comedor lleno. Algunos lloran nombres que hab\u00edan dado por deserciones. Los Custodios llaman a la mujer mentirosa, y el refugio elige a qui\u00e9n creer.'; } },
+      { label: 'Vigilarla sin acercarte', fx: st => { st.legado.flags.testigo = 'vigilada'; st.legado.step = 2; st.factionShift('custodios', 2); st.caminoShift('autoridad', 2); return 'La observas desde los turnos de noche. D\u00edas despu\u00e9s, alguien deja una nota doblada en tu puerta: \u00abEl que firm\u00f3 sabe que ella habl\u00f3\u00bb.'; } },
+    ],
+  },
+  {
+    id: 'lg3_celda', title: 'La celda del ala este', icon: '\ud83d\udeaa', arc: true, arcTitle: 'El Legado del Anterior Administrador',
+    text: 'Al fondo del ala este hay una puerta con un cerrojo por fuera y, dentro, ara\u00f1azos largos en la pared, contando d\u00edas. Muchos d\u00edas. Tambi\u00e9n hay un cuaderno de racionamiento: durante el hambre grande, ciertas raciones \u00abse reasignaban\u00bb. La gente del ala este no fue trasladada. Fue dejada de contar.',
+    condition: st => st.legado && st.legado.step === 2 && st.day >= 35,
+    apply: () => {},
+    options: [
+      { label: 'Llevar el cuaderno al refugio', fx: st => { st.legado.flags.celda = 'abierta'; st.legado.step = 3; st.factionShift('esc\u00e9pticos', 3); st.factionShift('supervivencialistas', 2); st.caminoShift('renacimiento', 1); return 'Los n\u00fameros del cuaderno cuadran con los a\u00f1os que el refugio sobrevivi\u00f3 de m\u00e1s. Alguien decidi\u00f3 qui\u00e9nes comer\u00edan, y firm\u00f3. El silencio en el comedor dura tres d\u00edas.'; } },
+      { label: 'Sellardarla otra vez y negar todo', fx: st => { st.legado.flags.celda = 'negada'; st.legado.step = 3; st.moralAll(-2); st.factionShift('custodios', 3); st.caminoShift('autoridad', 2); return 'El cerrojo vuelve a su sitio y la llave, al fondo del agua negra. Lo que ocurri\u00f3 all\u00ed dentro solo existe ya en dos memorias: la tuya y la de la vieja.'; } },
+      { label: 'Documentarla con la vieja como testigo', fx: st => { st.legado.flags.celda = 'documentada'; st.legado.step = 3; st.factionShift('renacentistas', 2); st.caminoShift('renacimiento', 1); return 'Ella nombra a los que faltan, uno por uno, frente al ara\u00f1azo que corresponde. Se va a escribir una lista de nombres. Dice que los muertos sin nombre son los \u00fanicos que nunca descansan.'; } },
+    ],
+  },
+  {
+    id: 'lg4_firma', title: 'La segunda firma', icon: '\ud83d\udcdc', arc: true, arcTitle: 'El Legado del Anterior Administrador',
+    text: 'Junto a la firma del anterior Administrador, en cada orden de \u00abreasignaci\u00f3n\u00bb, hay una segunda firma. Es la de un hombre que sigue viviendo en el refugio, respetado, con llaves propias. Si esto sale a la luz, lo pierde todo. Y lo sabe: te ha empezado a saludar con la cabeza gacha.',
+    condition: st => st.legado && st.legado.step === 3 && st.day >= 40,
+    apply: () => {},
+    options: [
+      { label: 'Chantajearlo', fx: st => { st.legado.flags.firma = 'chantajeada'; st.legado.step = 4; st.resources.comida += 8; st.resources.miel += 5; st.factionShift('custodios', -3); st.moralAll(-2); st.caminoShift('autoridad', 3); return 'Acepta con una dignidad que casi da pena: su despensa privada pasa a tus almacenes, sus llaves a tu cintur\u00f3n. Cada ma\u00f1ana te saluda primero. El miedo tambi\u00e9n es orden.'; } },
+      { label: 'Acusarlo ante el refugio', fx: st => { st.legado.flags.firma = 'acusada'; st.legado.step = 4; st.moralAll(-4); st.factionShift('custodios', -5); st.factionShift('renacentistas', 3); st.caminoShift('renacimiento', 2); return 'El juicio es breve y la ca\u00edda, larga. Algunos lo escupen; otros esconden a sus hijos de \u00e9l, como si el viejo pecado fuese contagioso. El refugio aprende que nadie es intocable.'; } },
+      { label: 'Guardar la firma como seguro', fx: st => { st.legado.flags.firma = 'seguro'; st.legado.step = 4; st.factionShift('custodios', 1); st.caminoShift('autoridad', 2); return 'No dice nada, pero a partir de ahora sus \u00faniculos desacuerdos contigo ocurren en voz muy baja. Un enemigo que debe lavarse es m\u00e1s \u00fatil que un muerto.'; } },
+    ],
+  },
+  {
+    id: 'lg5_nota', title: 'El que firm\u00f3 despu\u00e9s de morir', icon: '\ud83d\udd8b', arc: true, arcTitle: 'El Legado del Anterior Administrador',
+    text: 'Inventariando la caja fuerte de la oficina aparece una nota doblada cuatro veces, con su letra y una fecha imposible: posterior a su muerte. Dice solo: \u00abSi lees esto, ya no estoy abajo. La frecuencia a\u00fan sabe d\u00f3nde.\u00bb',
+    condition: st => st.legado && st.legado.step === 4 && st.day >= 46,
+    apply: () => {},
+    options: [
+      { label: 'Responder en la frecuencia', fx: st => { st.legado.flags.vivo = 'buscado'; st.legado.step = 5; st.factionShift('renacentistas', 2); st.caminoShift('renacimiento', 1); return 'Tres pitidos largos, una pausa, tres cortos. A la segunda noche, la respuesta llega en morse lento, con una letra que no se usa hace a\u00f1os: \u00abNOBIS. VIVO. NO SOLO.\u00bb'; } },
+      { label: 'Montar expedici\u00f3n al punto de la se\u00f1al', fx: st => { st.legado.flags.vivo = 'expedicion'; st.legado.step = 5; st.caminoShift('expansion', 1); return 'La triangulaci\u00f3n apunta a una boca de metro a tres horas del refugio. Se prepara equipo, agua y un sobre con el sello del Administrador. El refugio entero finge no mirar.'; } },
+      { label: 'Los muertos est\u00e1n muertos', fx: st => { st.legado.flags.vivo = 'ignorado'; st.legado.flags.final3 = 'cerrado_sin_el'; st.legado.step = 99; st.factionShift('esc\u00e9pticos', 2); st.caminoShift('supervivencia', 1); return 'Quemas la nota en la misma llama que su placa conmemorativa. Si est\u00e1 vivo, que siga vivo lejos. El refugio ya tiene suficientes fantasmas dentro.'; } },
+    ],
+  },
+  {
+    id: 'lg6_encuentro', title: 'El anterior Administrador', icon: '\ud83d\udd6f', arc: true, arcTitle: 'El Legado del Anterior Administrador',
+    text: 'Lo encuentran al alba junto a la verja, delgado como un cable, envuelto en una manta de la guardia vieja. Sobrevivi\u00f3 a la peste que \u00ablo mat\u00f3\u00bb, sali\u00f3 por su propia compuerta y llev\u00f3 a\u00f1os vigilando su obra desde fuera. Habla poco. Cuando lo hace, cita n\u00fameros de racionamiento de memoria. Todos esperan tu decisi\u00f3n.',
+    condition: st => st.legado && st.legado.step === 5 && ['buscado', 'expedicion'].includes(st.legado.flags.vivo) && st.day >= 52,
+    apply: () => {},
+    options: [
+      { label: 'Perdonarlo y dejarlo volver', fx: st => { st.legado.flags.final3 = 'perdonado'; st.legado.step = 99; st.moralAll(4); st.factionShift('renacentistas', 3); st.factionShift('esc\u00e9pticos', 2); st.caminoShift('renacimiento', 2); st.addNewcomer({ title: 'El Anterior', skill: 'ingeniero' }); return 'Cruza la puerta que \u00e9l mismo dise\u00f1\u00f3, ya sin cargo y sin nombre oficial. La primera noche solo come media raci\u00f3n, por costumbre. Alguien le acerca el resto sin decir nada.'; } },
+      { label: 'Usarlo: conoce cada tuber\u00eda y cada deuda', fx: st => { st.legado.flags.final3 = 'usado'; st.legado.step = 99; st.resources.chatarra += 6; st.resources.combustible += 4; st.factionShift('custodios', 2); st.moralAll(-2); st.caminoShift('autoridad', 2); return 'Trabaja en un ala que no sale en los planos, respondiendo solo a ti. Entrega mapas, escondites y una lista de deudas que el refugio tiene pendientes desde hace d\u00e9cadas.'; } },
+      { label: 'Juzgarlo ante el refugio', fx: st => { st.legado.flags.final3 = 'juzgado'; st.legado.step = 99; st.moralAll(2); st.factionShift('custodios', 2); st.factionShift('supervivencialistas', 2); st.caminoShift('autoridad', 1); return 'Se declara culpable de cada n\u00famero del cuaderno, sin defensa. La sentencia es el destierro: sale caminando hacia el este con una raci\u00f3n para tres d\u00edas. El refugio, por fin, cierra esa cuenta.'; } },
+      { label: 'Eliminarlo en silencio', fx: st => { st.legado.flags.final3 = 'eliminado'; st.legado.step = 99; st.moralAll(-3); st.factionShift('supervivencialistas', 3); st.caminoShift('autoridad', 3); st.caminoShift('supervivencia', 1); return 'Entra al ala este de donde sali\u00f3 la \u00faltima \u00abtransferencia\u00bb, y la historia se repite exacta, solo que con otra firma. La vieja pregunta al d\u00eda siguiente qui\u00e9n apag\u00f3 la vela del comedor.'; } },
+    ],
+  },
+];
+
 export const NEWCOMER_STORIES = ['Ha llegado sola desde la superficie', 'La radio la atrajo con las emisiones', 'La expulsaron de otro refugio', 'Caminó tres días por el yermo'];

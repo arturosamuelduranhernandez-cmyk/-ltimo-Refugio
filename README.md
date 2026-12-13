@@ -58,6 +58,13 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - Las decisiones de "El Legado del Anterior Administrador" y de "La Verdad de la Superficie" ya alimentan el registro; futuros eventos y decretos lo harán también.
 - El rumbo dominante cambiará el tono, los eventos disponibles y el tipo de problemas del refugio en próximas actualizaciones.
 
+### El Legado del Anterior Administrador (fase 2)
+- A partir del día 25, y solo si el arco original terminó sin quemar el diario, aparecen órdenes borradas: durante el hambre grande hubo «transferencias» al ala este sellada.
+- Una testigo señala a la guardia de entonces (hoy respaldada por los Custodios del Orden); en el ala este hay una celda con arañazos y un cuaderno de raciones «reasignadas».
+- La segunda firma de las órdenes pertenece a un hombre que aún vive en el refugio: puedes chantajearlo, acusarlo públicamente o guardar la firma como seguro.
+- Y luego, la revelación mayor: una nota con fecha posterior a su muerte. El anterior Administrador puede estar vivo, y decidir su destino es el final del arco: perdonarlo, usarlo, juzgarlo o eliminarlo en silencio.
+- Si quemaste el diario en el capítulo 1, esta fase nunca se abre. Si archivas las órdenes al principio, la fase se cierra en silencio.
+
 ### Correccional
 - Sala construible y mejorable: nivel 1 con 2 celdas, nivel 2 con 4 y nivel 3 con 6.
 - En la pestaña **Gobierno** puedes encarcelar a cualquier morador y decidir su régimen: celda común, trabajos forzados (producen chatarra y madera), aislamiento total o reeducación (lo libera en 3 días con la moral recuperada).
@@ -101,6 +108,7 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 
 - [x] Correccional operativo: encarcelar/juzgar moradores
 - [x] Primer arco narrativo: El Legado del Anterior Administrador
+- [x] Fase 2 del Legado: órdenes borradas, facción implicada, chantaje y el anterior Administrador vivo
 - [x] Segundo arco narrativo: La Verdad de la Superficie
 - [x] Registro del Camino del Refugio (supervivencia, renacimiento, autoridad, aislamiento, expansión)
 - [ ] Radio: propaganda, comercio y diplomacia con otros refugios

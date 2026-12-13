@@ -26,6 +26,8 @@ export function saveGame() {
       arcTimer: state.arcTimer ?? null,
       arc2: state.arc2 || { step: 0, flags: {} },
       arc2Timer: state.arc2Timer ?? null,
+      legado: state.legado || { step: 0, flags: {} },
+      legadoTimer: state.legadoTimer ?? null,
       camino: state.camino || {},
       lastEncounters: state.lastEncounters || {},
     };
@@ -70,6 +72,8 @@ export function loadGame() {
       arcTimer: data.arcTimer ?? null,
       arc2: data.arc2 || { step: 0, flags: {} },
       arc2Timer: data.arc2Timer ?? null,
+      legado: data.legado || { step: 0, flags: {} },
+      legadoTimer: data.legadoTimer ?? null,
       camino: data.camino || state.camino || {},
       lastEncounters: data.lastEncounters || {},
     });

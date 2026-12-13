@@ -1,7 +1,7 @@
 import { state, addLog, roomType, isNight, helpers, condLabel } from './state.js';
 import {
   HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS, RESOURCES,
-  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS,
+  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS, LEGADO_EVENTS,
 } from './data.js';
 
 Object.assign(state, helpers);
@@ -643,6 +643,22 @@ function tickArc2(dtH) {
   }
 }
 
+function tickLegado(dtH) {
+  if (state.modal) return;
+  const arc = state.legado;
+  if (!arc || arc.step >= 99 || arc.step < 0) return;
+  if (state.legadoTimer == null) state.legadoTimer = 120 + Math.random() * 48;
+  state.legadoTimer -= dtH;
+  if (state.legadoTimer > 0) return;
+  const ev = LEGADO_EVENTS.find(e => e.condition(state));
+  if (ev) {
+    state.legadoTimer = 72 + Math.random() * 48;
+    triggerEvent(ev);
+  } else {
+    state.legadoTimer = 24 + Math.random() * 12;
+  }
+}
+
 function tickEvents(dtH) {
   if (state.modal) return;
   state.nextEventIn -= dtH;
@@ -788,6 +804,7 @@ export function update(dt) {
   tickArrivals(dtH);
   tickArc(dtH);
   tickArc2(dtH);
+  tickLegado(dtH);
   state.stats.daysSurvived = state.day;
   if (state.survivors.every(s => s.dead)) {
     state.gameOver = true;
