@@ -253,6 +253,18 @@ body {
   #panel { width: 100%; order: 3; }
 }
 
+.focus-sel {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  background: #241d12;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+  font-size: 12px;
+}
+
 .pick-btn {
   display: block;
   width: 100%;

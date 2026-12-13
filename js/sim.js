@@ -356,10 +356,11 @@ export function freeHorses() {
   return Math.max(0, def.horses[establo.level - 1] - used);
 }
 
-export function sendExpedition(s, zoneId) {
+export function sendExpedition(s, zoneId, focus = null) {
   if (s.exp || s.dead) return;
   const zone = ZONES.find(z => z.id === zoneId);
   if (!zone) return;
+  if (focus && !(zone.loot && zone.loot[focus])) focus = null;
   if (s.conditions.some(c => c.id === 'fractura')) {
     addLog(`${s.name} no puede explorar con una fractura.`);
     return;
@@ -371,7 +372,7 @@ export function sendExpedition(s, zoneId) {
   if (aIdx !== undefined) state.armory.armadura[aIdx] -= 1;
   const travel = zone.dist / (horse ? 2 : 1);
   s.exp = {
-    zoneId, phase: 'ida', hoursLeft: travel, pendingEncounters: 0, loot: {}, horse,
+    zoneId, phase: 'ida', hoursLeft: travel, pendingEncounters: 0, loot: {}, horse, focus,
     weapon: wIdx !== undefined ? wIdx + 1 : 0,
     armor: aIdx !== undefined ? aIdx + 1 : 0,
     startConds: s.conditions.map(c => c.id),
@@ -380,13 +381,20 @@ export function sendExpedition(s, zoneId) {
   if (s.exp.weapon) gearBits.push(GEAR.find(g => g.kind === 'arma' && g.tier === s.exp.weapon).name);
   if (s.exp.armor) gearBits.push(GEAR.find(g => g.kind === 'armadura' && g.tier === s.exp.armor).name);
   const tail = gearBits.length ? ` con ${gearBits.join(' y ')}` : '';
-  addLog(`${s.name} parte hacia ${zone.name}${horse ? ' a caballo' : ' a pie'}${tail}.`);
+  const aim = focus ? `, decidido a buscar ${resName(focus)}` : '';
+  addLog(`${s.name} parte hacia ${zone.name}${horse ? ' a caballo' : ' a pie'}${tail}${aim}.`);
 }
 
-function rollLoot(zone) {
+function resName(id) {
+  const r = RESOURCES.find(x => x.id === id);
+  return r ? r.name : id;
+}
+
+function rollLoot(zone, focus) {
   const loot = {};
   for (const [res, [min, max]] of Object.entries(zone.loot)) {
-    const amount = randInt(min, max);
+    let amount = randInt(min, max);
+    if (res === focus && amount > 0) amount *= 2;
     if (amount > 0) loot[res] = (loot[res] || 0) + amount;
   }
   return loot;
@@ -417,7 +425,7 @@ function tickExpedition(s, dtH) {
       openEncounter(s, zone);
       return;
     }
-    exp.loot = mergeLoot(exp.loot, rollLoot(zone));
+    exp.loot = mergeLoot(exp.loot, rollLoot(zone, exp.focus));
     exp.phase = 'vuelta';
     exp.hoursLeft = zone.dist / (exp.horse ? 2 : 1);
     addLog(`${s.name} emprende el regreso desde ${zone.name}.`);
@@ -531,6 +539,7 @@ export function chooseEncounterOption(optionIdx) {
     const rolled = {};
     for (const [res, amount] of Object.entries(outcome.loot)) {
       rolled[res] = rollAmount(amount);
+      if (res === s.exp.focus) rolled[res] *= 2;
     }
     s.exp.loot = mergeLoot(s.exp.loot, rolled);
   }

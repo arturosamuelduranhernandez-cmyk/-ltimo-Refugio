@@ -19,6 +19,7 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 ### Exploración (el yermo)
 - 5 zonas: Bosque, Lago, Ciudad Abandonada, Otros Refugios y Campamento de Saqueadores, con distancia, peligro y botín propios.
 - Encuentros narrativos estilo RPG con opciones reales (pelear, huir, negociar, registrar…); el resultado depende de habilidades y del caballo del Establo (más velocidad y mejor huida).
+- Búsqueda enfocada: antes de partir puedes elegir qué recurso buscar en esa zona; si aparece, se obtiene el doble.
 - Informe de expedición: al volver, el explorador presenta un informe con todo lo obtenido y los daños nuevos sufridos.
 
 ### Salud y crafteo

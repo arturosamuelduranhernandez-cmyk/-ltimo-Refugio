@@ -49,6 +49,11 @@ function iconOf(resId) {
   return r ? r.icon : resId;
 }
 
+function resLabel(resId) {
+  const r = RESOURCES.find(x => x.id === resId);
+  return r ? `${r.icon} ${r.name}` : resId;
+}
+
 export function statusOfLocal(s) {
   if (s.exp) {
     const zone = ZONES.find(z => z.id === s.exp.zoneId);
@@ -106,7 +111,9 @@ export function initUI(canvas) {
     else if (action === 'pick') state.selected = Number(id);
     else if (action === 'exped') {
       const s = state.survivors.find(x => x.id === state.selected);
-      if (s) sendExpedition(s, id);
+      const selEl = tabBody.querySelector(`select[data-focus="${id}"]`);
+      const focus = selEl && selEl.value ? selEl.value : null;
+      if (s) sendExpedition(s, id, focus);
       else addSystemHint('Selecciona primero un explorador.');
     }
     renderTab();
@@ -450,10 +457,24 @@ function renderYermo(body) {
       body.appendChild(pick);
     }
   }
+  body.appendChild(el('div', 'tab-note', 'Antes de enviar, elige qué recurso buscar: se obtendrá el doble de ese recurso si aparece.'));
   for (const z of ZONES) {
     const box = el('div', 'room-row');
     box.appendChild(el('div', 'room-head', `${z.icon} ${z.name}`));
     box.appendChild(el('div', 'room-detail', `${z.desc} · Distancia: ${z.dist} h · Peligro: ${'☠️'.repeat(Math.max(1, Math.round(z.danger * 5)))}`));
+    const sel = document.createElement('select');
+    sel.className = 'focus-sel';
+    sel.dataset.focus = z.id;
+    const any = el('option', null, 'Buscar: cualquier cosa');
+    any.value = '';
+    sel.appendChild(any);
+    for (const res of Object.keys(z.loot || {})) {
+      const r = RESOURCES.find(x => x.id === res);
+      const o = el('option', null, `Buscar: ${r ? `${r.icon} ${r.name}` : res}`);
+      o.value = res;
+      sel.appendChild(o);
+    }
+    box.appendChild(sel);
     const btn = el('button', null, `Enviar expedición (${z.dist} h)`);
     btn.dataset.action = 'exped';
     btn.dataset.id = z.id;
@@ -465,7 +486,8 @@ function renderYermo(body) {
   if (out.length) {
     body.appendChild(el('h3', 'tab-sub', 'Expediciones en curso'));
     for (const s of out) {
-      body.appendChild(el('div', 'tab-note', `🧭 ${s.name}: ${statusOfLocal(s)}`));
+      const aim = s.exp.focus ? ` · buscando ${resLabel(s.exp.focus)}` : '';
+    body.appendChild(el('div', 'tab-note', `🧭 ${s.name}: ${statusOfLocal(s)}${aim}`));
     }
   }
 }
