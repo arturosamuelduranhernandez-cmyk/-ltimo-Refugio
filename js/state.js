@@ -64,6 +64,18 @@ export const helpers = {
     if (!state.camino) state.camino = {};
     state.camino[clave] = Math.max(0, (state.camino[clave] || 0) + delta);
   },
+
+  tensionShift(delta) {
+    state.tension = Math.min(100, Math.max(0, (state.tension ?? 15) + delta));
+  },
+
+  faccionDominante() {
+    let id = null, max = -1;
+    for (const [k, v] of Object.entries(state.factions || {})) {
+      if (v > max) { max = v; id = k; }
+    }
+    return max >= 55 ? id : null;
+  },
   avgFaction() {
     const vals = Object.values(state.factions);
     return vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -94,6 +106,7 @@ export const helpers = {
     state.factionShift('custodios', 5);
     state.factionShift('renacentistas', -6);
     state.moralAll(-4);
+    state.tensionShift(3);
     addLog(`${s.name} ha sido encerrado en el Correccional.`);
     return true;
   },
@@ -132,6 +145,7 @@ export const helpers = {
     state.factionShift('custodios', 8);
     state.factionShift('renacentistas', -14);
     state.moralAll(-12);
+    state.tensionShift(8);
     addLog(`${s.name} ha sido ejecutado en el Correccional. El silencio recorre los pasillos.`);
   },
   randomHealthySurvivor() {
@@ -216,6 +230,9 @@ export function reset() {
   state.legado = { step: 0, flags: {} };
   state.legadoTimer = 120 + Math.random() * 48;
   state.camino = { supervivencia: 0, renacimiento: 0, autoridad: 0, aislamiento: 0, expansion: 0 };
+  state.tension = 15;
+  state.conflicto = { step: 0, flags: {} };
+  state.conflictoTimer = 48 + Math.random() * 24;
   state.gameOver = false;
   state.stats = { daysSurvived: 1, survivorsLost: 0, expeditionsDone: 0 };
   state.armory = { arma: [0, 0, 0], armadura: [0, 0, 0] };

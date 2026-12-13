@@ -906,4 +906,117 @@ export const LEGADO_EVENTS = [
   },
 ];
 
+export const CONFLICTO_EVENTS = [
+  {
+    id: 'cf1_rumores', title: 'Rumores en los comedores', icon: '\ud83d\udcac', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'Corren murmuraciones en los turnos de noche: que las raciones no se reparten igual, que la guardia escucha de m\u00e1s, que el refugio va hacia un lado y la mitad de la gente hacia otro. En una pared alguien pint\u00f3 un s\u00edmbolo que no es el del refugio.',
+    condition: st => st.conflicto && st.conflicto.step === 0 && st.day >= 12 && st.tension >= 30,
+    apply: () => {},
+    options: [
+      { label: 'Hablar con la gente, turno por turno', fx: st => { st.conflicto.flags.rumores = 'dialogo'; st.conflicto.step = 1; st.tensionShift(-10); st.moralAll(2); return 'Escuchas m\u00e1s de lo que hablas. Algunas quejas son injustas; otras, dif\u00edciles de negar. El s\u00edmbolo de la pared desaparece solo, sin que nadie confiese haberlo borrado.'; } },
+      { label: 'Ordenar vigilancia de los rumores', fx: st => { st.conflicto.flags.rumores = 'vigilancia'; st.conflicto.step = 1; st.tensionShift(-5); st.factionShift('custodios', 2); st.caminoShift('autoridad', 1); return 'Los murmullos bajan de volumen, no de intensidad. Ahora la gente elige d\u00f3nde habla con tanto cuidado como elige a qui\u00e9n.'; } },
+      { label: 'Ignorarlo: son tonter\u00edas', fx: st => { st.conflicto.flags.rumores = 'ignorado'; st.conflicto.step = 1; st.tensionShift(5); st.factionShift('esc\u00e9pticos', 2); return 'El silencio oficial tambi\u00e9n es una respuesta. En el pr\u00f3ximo reparto de raciones, dos manos dejan caer los platos un poco m\u00e1s fuerte de lo necesario.'; } },
+    ],
+  },
+  {
+    id: 'cf2_huelga', title: 'La huelga', icon: '\u2696', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'Al amanecer, un grupo de trabajadores no va a sus puestos. Se sientan frente al comedor con los brazos cruzados y una petici\u00f3n escrita a mano. La producci\u00f3n del refugio se detiene con ellos. Esperan respuesta.',
+    condition: st => st.conflicto && st.conflicto.step === 1 && st.day >= 16 && st.tension >= 40,
+    apply: () => {},
+    options: [
+      { label: 'Negociar con los huelguistas', fx: st => { st.conflicto.flags.huelga = 'negociada'; st.conflicto.step = 2; st.tensionShift(-10); st.prodPenaltyHours = Math.max(st.prodPenaltyHours || 0, 12); st.moralAll(2); return 'La negociaci\u00f3n dura un d\u00eda y media de producci\u00f3n perdida, pero vuelven a los puestos con un acuerdo escrito y firmado. Los acuerdos escritos valen m\u00e1s que las promesas.'; } },
+      { label: 'Castigar el ejemplo', fx: st => { st.conflicto.flags.huelga = 'castigada'; st.conflicto.step = 2; st.tensionShift(-5); st.moralAll(-4); st.factionShift('custodios', 3); st.factionShift('supervivencialistas', 2); st.caminoShift('autoridad', 2); return 'Los cabecillas pierden raci\u00f3n caliente durante una semana. El trabajo se reanuda en silencio, con miradas largas y, desde ese d\u00eda, herramientas que se pierden con frecuencia.'; } },
+      { label: 'Ceder a las peticiones', fx: st => { st.conflicto.flags.huelga = 'cedida'; st.conflicto.step = 2; st.tensionShift(-8); st.moralAll(3); st.factionShift('supervivencialistas', -2); st.factionShift('custodios', -2); return 'Las peticiones se cuelgan junto al reparto de raciones. La producci\u00f3n no para. Algunos Custodios murmuran que hoy ganaron ellos, y que ma\u00f1ana pedir\u00e1n m\u00e1s.'; } },
+    ],
+  },
+  {
+    id: 'cf3_sabotaje', title: 'El sabotaje', icon: '\ud83d\udd27', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'Alguien ha estado dentro de una sala durante el cambio de turno, y lo que dej\u00f3 atr\u00e1s no fue desorden: fue intenci\u00f3n. Piezas aflojadas, un cable despu\u00e9s de rozar semanas, da\u00f1o paciente. El refugio entero sabe lo que es. Nadie ha visto nada.',
+    condition: st => st.conflicto && st.conflicto.step === 2 && st.day >= 20 && st.tension >= 50,
+    apply: () => {},
+    options: [
+      { label: 'Investigar hasta encontrar al responsable', fx: st => { st.conflicto.flags.sabotaje = 'investigado'; st.conflicto.step = 3; st.tensionShift(-8); st.moralAll(-3); st.factionShift('custodios', 3); st.caminoShift('autoridad', 2); return 'Aparece: demasiado pronto y con pocas pruebas. Lo encierras, y el refugio respira, pero medio grado m\u00e1s fr\u00edo. Nadie vuelve a dejar herramientas a la vista.'; } },
+      { label: 'Redoblar la vigilancia sin b\u00fasquedas', fx: st => { st.conflicto.flags.sabotaje = 'vigilado'; st.conflicto.step = 3; st.tensionShift(-5); st.factionShift('custodios', 2); st.caminoShift('autoridad', 1); return 'Los turnos se duplican y los accesos se cierran. El sabotaje no se repite. Tampoco la confianza, pero eso no sale en los partes.'; } },
+      { label: 'Ofrecer amnist\u00eda si se presenta', fx: st => { st.conflicto.flags.sabotaje = 'amnistia'; st.conflicto.step = 3; st.tensionShift(-10); st.moralAll(3); st.factionShift('renacentistas', 2); return 'Se presenta al tercer d\u00eda, temblando. Dice que lo hizo por alguien que ya no est\u00e1. Trabajar\u00e1 gratis un mes en la sala que da\u00f1\u00f3. Nadie vuelve a mencionarlo.'; } },
+    ],
+  },
+  {
+    id: 'cf4_lider', title: 'El que da la cara', icon: '\ud83e\uddd1', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'Ya no hay murmullos: hay un nombre. Alguien del refugio ha empezado a hablar por todos los descontentos, con palabras justas y memoria exacta. Re\u00fane gente sin convocarla. Pide audiencia contigo, con la cortes\u00eda de quien sabe que el tiempo juega a su favor.',
+    condition: st => st.conflicto && st.conflicto.step === 3 && st.day >= 25 && st.tension >= 60 && st.faccionDominante && st.faccionDominante(),
+    apply: () => {},
+    options: [
+      { label: 'Reconocerlo como voz del grupo', fx: st => { st.conflicto.flags.lider = 'reconocido'; st.conflicto.step = 4; st.tensionShift(-8); const f = st.faccionDominante(); st.factionShift(f, 4); st.moralAll(2); return 'A partir de hoy, las quejas llegan por un solo canal, y eso al menos es negociable. Reconocer a un l\u00edder es darle forma al descontento: a veces es sabidur\u00eda; a veces, construir al rival que te derrocar\u00e1.'; } },
+      { label: 'Encarcelarlo por agitador', fx: st => { st.conflicto.flags.lider = 'encarcelado'; st.conflicto.step = 4; st.tensionShift(-10); const f = st.faccionDominante(); st.factionShift(f, -8); st.moralAll(-3); st.caminoShift('autoridad', 2); st.imprison(st.survivors.find(s2 => !s2.dead && !s2.prisoner && !s2.exp)); return 'La celda lo saca de circulaci\u00f3n, pero su nombre crece dentro de ella. \u00abEl que est\u00e1 preso por hablar\u00bb ya es un cargo pol\u00edtico en este refugio.'; } },
+      { label: 'Dialogar sin comprometerte a nada', fx: st => { st.conflicto.flags.lider = 'dialogo'; st.conflicto.step = 4; st.tensionShift(-6); const f = st.faccionDominante(); st.factionShift(f, 2); return 'Hablan dos horas. Sales con tres peticiones razonables y una que no lo es, y con la certeza de que te est\u00e1 midiendo. T\u00fa a \u00e9l tambi\u00e9n.'; } },
+    ],
+  },
+  {
+    id: 'cf5_custodios', title: 'El golpe de los Custodios', icon: '\ud83d\udd3a', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'Amanece con la guardia en los pasillos y un manifiesto pegado en el comedor: los Custodios del Orden declaran que el refugio necesita una sola mano fuerte, la tuya, pero guiada por su consejo permanente. Con poder de veto. Con llaves nuevas en las puertas sensibles.',
+    condition: st => st.conflicto && st.conflicto.step === 4 && st.day >= 30 && st.tension >= 65 && st.faccionDominante && st.faccionDominante() === 'custodios',
+    apply: () => {},
+    options: [
+      { label: 'Ceder: aceptar su consejo permanente', fx: st => { st.conflicto.flags.golpe = 'cedido'; st.conflicto.step = 5; st.tensionShift(-5); st.factionShift('custodios', 10); st.factionShift('renacentistas', -6); st.moralAll(-5); st.caminoShift('autoridad', 5); return 'Gobernar\u00e1s, pero mirando de reojo una fila de sillas que no has convocado. Las decisiones siguen siendo tuyas; las opciones, cada vez menos.'; } },
+      { label: 'Resistir con los leales', fx: st => { st.conflicto.flags.golpe = 'resistido'; st.conflicto.step = 5; st.tensionShift(-15); st.factionShift('custodios', -10); st.moralAll(-6); st.caminoShift('autoridad', 2); return 'Horas tensas, un pasillo cerrado, nadie muere por mil\u00edmetros. Los Custodios se retiran a sus cuarteles con el manifiesto arrancado a medias. Alguien tendr\u00e1 que pagar por esta noche, y ambos lo saben.'; } },
+      { label: 'Negociar un consejo solo consultivo', fx: st => { st.conflicto.flags.golpe = 'negociado'; st.conflicto.step = 5; st.tensionShift(-10); st.factionShift('custodios', 3); st.moralAll(-1); return 'El consejo se re\u00fanir\u00e1, pero sin veto ni llaves. Los Custodios aceptan con la paciencia de quien piensa que el tiempo juega de su lado. Quiz\u00e1s acierten.'; } },
+    ],
+  },
+  {
+    id: 'cf5_superviv', title: 'El golpe de los Supervivencialistas', icon: '\ud83e\uddea', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'Los Supervivencialistas toman el almac\u00e9n al amanecer, sin violencia in\u00fatil: cuentan cada lata en voz alta y anuncian su plan de racionamiento duro, con listas de \u00abconsumo necesario\u00bb. Dicen representar a todos los que trabajan y comen menos de lo que otros desperdician.',
+    condition: st => st.conflicto && st.conflicto.step === 4 && st.day >= 30 && st.tension >= 65 && st.faccionDominante && st.faccionDominante() === 'supervivencialistas',
+    apply: () => {},
+    options: [
+      { label: 'Ceder: imponer su racionamiento', fx: st => { st.conflicto.flags.golpe = 'cedido'; st.conflicto.step = 5; st.tensionShift(-5); st.factionShift('supervivencialistas', 8); st.moralAll(-5); st.factionShift('renacentistas', -3); st.caminoShift('supervivencia', 4); return 'Las listas entran en vigor al mediod\u00eda. Nadie muere de hambre ese mes; nadie se acuerda de un sabor bueno tampoco. El refugio gana d\u00edas de vida y pierde algo que no se contabiliza en latas.'; } },
+      { label: 'Desalojar el almac\u00e9n', fx: st => { st.conflicto.flags.golpe = 'resistido'; st.conflicto.step = 5; st.tensionShift(-15); st.factionShift('supervivencialistas', -8); st.moralAll(-4); st.caminoShift('autoridad', 2); return 'Se desaloja sin heridos y con tres deserciones esa misma noche. El almac\u00e9n vuelve a ser tuyo, con un candado nuevo y una lista de nombres que ya no est\u00e1n.'; } },
+      { label: 'Aceptar auditor\u00eda conjunta del almac\u00e9n', fx: st => { st.conflicto.flags.golpe = 'negociado'; st.conflicto.step = 5; st.tensionShift(-10); st.factionShift('supervivencialistas', 3); st.moralAll(1); return 'Un contador de cada bando firma las existencias cada semana. El sistema es lento y engorroso, y, contra todo pron\u00f3stico, funciona.'; } },
+    ],
+  },
+  {
+    id: 'cf5_renace', title: 'El golpe de los Renacentistas', icon: '\ud83d\udcda', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'Los Renacentistas no toman pasillos: toman papeles. Presentan un plan completo de reapertura al exterior \u2014radio, expediciones, escuela\u2014 con firmas de la mitad del refugio y una fecha. No piden permiso. Anuncian que, si no se aprueba, lo har\u00e1n igualmente \u00abpor el bien de todos\u00bb.',
+    condition: st => st.conflicto && st.conflicto.step === 4 && st.day >= 30 && st.tension >= 65 && st.faccionDominante && st.faccionDominante() === 'renacentistas',
+    apply: () => {},
+    options: [
+      { label: 'Ceder: aprobar su plan completo', fx: st => { st.conflicto.flags.golpe = 'cedido'; st.conflicto.step = 5; st.tensionShift(-5); st.factionShift('renacentistas', 8); st.factionShift('custodios', -4); st.moralAll(2); st.caminoShift('renacimiento', 4); st.caminoShift('expansion', 2); return 'La fecha se cuelga en el comedor y el refugio entero empieza a hablar de superficie en futuro, no en pasado. La esperanza es cara: el plan compromete recursos que a\u00fan no existen.'; } },
+      { label: 'Prohibirlo y confiscar el plan', fx: st => { st.conflicto.flags.golpe = 'resistido'; st.conflicto.step = 5; st.tensionShift(-15); st.factionShift('renacentistas', -8); st.moralAll(-4); st.caminoShift('aislamiento', 2); return 'El plan desaparece del comedor y reaparece, copiado a mano, en cuatro literas distintas. Los Renacentistas obedecen con la obediencia de los que ya han decidido no obedecer.'; } },
+      { label: 'Aprobar una versi\u00f3n reducida y vigilada', fx: st => { st.conflicto.flags.golpe = 'negociado'; st.conflicto.step = 5; st.tensionShift(-10); st.factionShift('renacentistas', 3); st.factionShift('custodios', 1); st.caminoShift('renacimiento', 2); return 'Radio s\u00ed; expediciones largas, no. La escuela abre con un censor en la puerta que nadie menciona. Es menos de lo que ped\u00edan y m\u00e1s de lo que esperaban.'; } },
+    ],
+  },
+  {
+    id: 'cf5_esce', title: 'El golpe de los del Silencio', icon: '\ud83d\udc64', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'Los Esc\u00e9pticos no gritan: preparan mochilas. Corre el plan de una deserci\u00f3n colectiva \u2014\u00abafuera no puede ser peor\u00bb\u2014 y en una noche podr\u00edas perder a la gente que ya no cree en nada. No piden poder ni raciones. Piden, con su partida, que el refugio deje de fingir.',
+    condition: st => st.conflicto && st.conflicto.step === 4 && st.day >= 30 && st.tension >= 65 && st.faccionDominante && st.faccionDominante() === 'esc\u00e9pticos',
+    apply: () => {},
+    options: [
+      { label: 'Dejarlos partir sin obst\u00e1culo', fx: st => { st.conflicto.flags.golpe = 'cedido'; st.conflicto.step = 5; st.tensionShift(-15); st.factionShift('esc\u00e9pticos', -5); st.caminoShift('aislamiento', 1); const idos = st.survivors.filter(s2 => !s2.dead && !s2.prisoner && !s2.exp).slice(0, 2); idos.forEach(s2 => { s2.dead = true; st.stats.survivorsLost += 1; }); return `Se van ${idos.length} antes del amanecer, sin violencia y sin despedidas largas. Los que quedan miran la puerta un rato. Nadie dice que hayan perdido: dicen que se han quedado solos.`; } },
+      { label: 'Prometer cambios y quedarse con ellos', fx: st => { st.conflicto.flags.golpe = 'negociado'; st.conflicto.step = 5; st.tensionShift(-12); st.moralAll(2); st.factionShift('esc\u00e9pticos', 4); return 'Algunas mochilas se deshacen esa misma noche. Otras quedan hechas junto a las camas, por si acaso. Las promesas valen lo que tarden en cumplirse.'; } },
+      { label: 'Retenerlos: nadie sale ahora', fx: st => { st.conflicto.flags.golpe = 'resistido'; st.conflicto.step = 5; st.tensionShift(-8); st.moralAll(-5); st.factionShift('esc\u00e9pticos', -5); st.caminoShift('autoridad', 2); return 'La puerta se cierra con llave y la noticia corre m\u00e1s que el rumor. Se quedan, porque no hay otra puerta. El refugio gana manos y pierde algo que no se puede ordenar volver.'; } },
+    ],
+  },
+  {
+    id: 'cf5_devotos', title: 'El cisma de los Devotos', icon: '\ud83d\udee0\ufe0f', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'Los Devotos han declarado que el Colapso fue una prueba y que el refugio est\u00e1 suspendiendo el examen. Piden un espacio de culto, bendici\u00f3n de las raciones y que sus ayunos se respeten en los turnos. Su fever crece con cada desastre que el refugio no puede explicar.',
+    condition: st => st.conflicto && st.conflicto.step === 4 && st.day >= 30 && st.tension >= 65 && st.faccionDominante && st.faccionDominante() === 'devotos',
+    apply: () => {},
+    options: [
+      { label: 'Ceder: autorizar el espacio de culto', fx: st => { st.conflicto.flags.golpe = 'cedido'; st.conflicto.step = 5; st.tensionShift(-5); st.factionShift('devotos', 8); st.moralAll(3); st.factionShift('renacentistas', -3); return 'La vieja sala de mapas huele ahora a cera improvisada. La moral sube entre los creyentes y baja, discretamente, entre los que temen lo siguiente que pidan.'; } },
+      { label: 'Prohibir el culto organizado', fx: st => { st.conflicto.flags.golpe = 'resistido'; st.conflicto.step = 5; st.tensionShift(5); st.factionShift('devotos', -10); st.moralAll(-4); st.caminoShift('autoridad', 2); return 'La prohibici\u00f3n convierte rezos en contrabando. Ahora se re\u00fanen en c\u00edrculos cerrados, sin testigos, y los c\u00edrculos cerrados crecen.'; } },
+      { label: 'Oficiar t\u00fa mismo una fiesta común', fx: st => { st.conflicto.flags.golpe = 'negociado'; st.conflicto.step = 5; st.tensionShift(-12); st.factionShift('devotos', 4); st.moralAll(2); return 'Una fiesta con raci\u00f3n doble y un discurso sobre los muertos que \u00abnos cuidan desde donde est\u00e1n\u00bb. Los Devotos se van contentos; los ateos, con dudas sobre ti.'; } },
+    ],
+  },
+  {
+    id: 'cf6_encrucijada', title: 'La encrucijada', icon: '\u2696', arc: true, arcTitle: 'El Conflicto Interno',
+    text: 'El refugio ya no cabe en s\u00ed mismo: cada facci\u00f3n tiene su comedor informal, su versi\u00f3n de la historia, su lista de culpables. T\u00fa sigues siendo el Administrador, pero cada decisi\u00f3n que tomas ahora se lee en tres lenguajes distintos. Se acabaron los gestos peque\u00f1os. Toca elegir qu\u00e9 clase de refugio va a ser este.',
+    condition: st => st.conflicto && st.conflicto.step === 5 && st.day >= 34 && st.tension >= 60,
+    apply: () => {},
+    options: [
+      { label: 'Reprimir todo movimiento organizado', fx: st => { st.conflicto.flags.final = 'reprimido'; st.conflicto.step = 99; st.tensionShift(-25); Object.keys(st.factions).forEach(f => st.factionShift(f, -8)); st.moralAll(-6); st.caminoShift('autoridad', 5); return 'Reuniones prohibidas, listas de nombres, turnos de silencio. El refugio funciona como un mecanismo bien engranado y mal amortiguado. Nadie protesta. Nadie conversa tampoco.'; } },
+      { label: 'Aliarte con el grupo dominante', fx: st => { st.conflicto.flags.final = 'aliado'; st.conflicto.step = 99; st.tensionShift(-20); const f = st.faccionDominante() || 'custodios'; st.factionShift(f, 10); Object.keys(st.factions).forEach(o => { if (o !== f) st.factionShift(o, -6); }); st.moralAll(-3); st.caminoShift('autoridad', 3); return 'Hay un bando ganador y una mesa donde ya no se sientan todos. Gobernar con aliados es gobernar r\u00e1pido; gobernar r\u00e1pido, a veces, es no ver lo que queda fuera de la l\u00e1mpara.'; } },
+      { label: 'Sostener el equilibrio entre todos', fx: st => { st.conflicto.flags.final = 'equilibrio'; st.conflicto.step = 99; st.tensionShift(-15); Object.keys(st.factions).forEach(f => st.factionShift(f, 2)); st.moralAll(3); st.caminoShift('renacimiento', 1); return 'Ni vencedores ni vencidos: un consejo rotatorio, repartos auditados, quejas con formulario. Es agotador y lento, y cada semana alguien declara que se acab\u00f3 el mundo por demasiada democracia. Hasta ahora, se aguanta.'; } },
+    ],
+  },
+];
+
 export const NEWCOMER_STORIES = ['Ha llegado sola desde la superficie', 'La radio la atrajo con las emisiones', 'La expulsaron de otro refugio', 'Caminó tres días por el yermo'];

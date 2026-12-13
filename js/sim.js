@@ -1,7 +1,7 @@
 import { state, addLog, roomType, isNight, helpers, condLabel } from './state.js';
 import {
   HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS, RESOURCES,
-  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS, LEGADO_EVENTS,
+  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS, LEGADO_EVENTS, CONFLICTO_EVENTS,
 } from './data.js';
 
 Object.assign(state, helpers);
@@ -347,6 +347,8 @@ export function toggleDecree(decreeId) {
   state.decrees[decreeId] = !state.decrees[decreeId];
   const decree = DECREES.find(d => d.id === decreeId);
   addLog(`Decreto ${state.decrees[decreeId] ? 'activado' : 'revocado'}: ${decree.name}.`);
+  if (state.decrees[decreeId] && decreeId === 'emergencia') state.tensionShift(10);
+  if (state.decrees[decreeId] && decreeId === 'raciones') state.tensionShift(5);
 }
 
 export function freeHorses() {
@@ -659,6 +661,35 @@ function tickLegado(dtH) {
   }
 }
 
+function tickTension(dtH) {
+  if (state.gameOver) return;
+  const alive = state.survivors.filter(s => !s.dead);
+  const moral = state.avgMoral ? state.avgMoral() : 50;
+  let rate = 0;
+  if (moral < 25) rate += 0.05;
+  else if (moral > 65) rate -= 0.04;
+  if (state.resources.comida <= 0 || state.resources.agua <= 0) rate += 0.05;
+  const vals = Object.values(state.factions || {});
+  if (vals.length && Math.max(...vals) - Math.min(...vals) > 40) rate += 0.02;
+  if (rate) state.tensionShift(rate * dtH);
+}
+
+function tickConflicto(dtH) {
+  if (state.modal) return;
+  const arc = state.conflicto;
+  if (!arc || arc.step >= 99 || arc.step < 0) return;
+  if (state.conflictoTimer == null) state.conflictoTimer = 48 + Math.random() * 24;
+  state.conflictoTimer -= dtH;
+  if (state.conflictoTimer > 0) return;
+  const ev = CONFLICTO_EVENTS.find(e => e.condition(state));
+  if (ev) {
+    state.conflictoTimer = 48 + Math.random() * 24;
+    triggerEvent(ev);
+  } else {
+    state.conflictoTimer = 12 + Math.random() * 12;
+  }
+}
+
 function tickEvents(dtH) {
   if (state.modal) return;
   state.nextEventIn -= dtH;
@@ -805,6 +836,8 @@ export function update(dt) {
   tickArc(dtH);
   tickArc2(dtH);
   tickLegado(dtH);
+  tickTension(dtH);
+  tickConflicto(dtH);
   state.stats.daysSurvived = state.day;
   if (state.survivors.every(s => s.dead)) {
     state.gameOver = true;

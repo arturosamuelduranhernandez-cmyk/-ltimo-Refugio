@@ -65,6 +65,12 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - Y luego, la revelación mayor: una nota con fecha posterior a su muerte. El anterior Administrador puede estar vivo, y decidir su destino es el final del arco: perdonarlo, usarlo, juzgarlo o eliminarlo en silencio.
 - Si quemaste el diario en el capítulo 1, esta fase nunca se abre. Si archivas las órdenes al principio, la fase se cierra en silencio.
 
+### El Conflicto Interno (tercer arco)
+- Nuevo sistema de **Tensión interna** (visible en Gobierno con barra y avisos): sube con la moral baja, el hambre, la brecha entre facciones, los encarcelamientos, las ejecuciones y los decretos duros; baja con la moral alta.
+- Escalada narrativa según la tensión: rumores y símbolos pintados (día 12+), **huelga** que detiene la producción, **sabotaje** en una sala, **líder carismático** de la facción dominante y, con la tensión al límite, un **golpe distinto según quién domine**: los Custodios exigen el consejo permanente, los Supervivencialistas toman el almacén, los Renacentistas presentan su plan de apertura con firmas, los del Silencio preparan mochilas y los Devotos declaran el cisma.
+- Termina en **La encrucijada**: reprimir todo movimiento, aliarte con el grupo dominante o sostener el equilibrio entre todos. Cada camino alimenta el Camino del Refugio.
+- Encarcelar y ejecutar ya mueve la tensión; el Estado de emergencia y la reducción de raciones también.
+
 ### Correccional
 - Sala construible y mejorable: nivel 1 con 2 celdas, nivel 2 con 4 y nivel 3 con 6.
 - En la pestaña **Gobierno** puedes encarcelar a cualquier morador y decidir su régimen: celda común, trabajos forzados (producen chatarra y madera), aislamiento total o reeducación (lo libera en 3 días con la moral recuperada).
@@ -109,6 +115,7 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 - [x] Correccional operativo: encarcelar/juzgar moradores
 - [x] Primer arco narrativo: El Legado del Anterior Administrador
 - [x] Fase 2 del Legado: órdenes borradas, facción implicada, chantaje y el anterior Administrador vivo
+- [x] Arco 3 El Conflicto Interno: tensión interna, huelga, sabotaje, líder carismático y golpes de facción
 - [x] Segundo arco narrativo: La Verdad de la Superficie
 - [x] Registro del Camino del Refugio (supervivencia, renacimiento, autoridad, aislamiento, expansión)
 - [ ] Radio: propaganda, comercio y diplomacia con otros refugios

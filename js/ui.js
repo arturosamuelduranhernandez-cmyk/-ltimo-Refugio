@@ -431,6 +431,24 @@ function renderGobierno(body) {
       }
     }
   }
+  body.appendChild(el('h3', 'tab-sub', 'Tensi\u00f3n interna'));
+  const tensionVal = Math.round(state.tension ?? 15);
+  const tensionColor = tensionVal >= 70 ? '#c0554d' : tensionVal >= 45 ? '#b8863b' : '#6d8a5b';
+  const tRow = el('div', 'faction-row');
+  tRow.append(el('span', 'faction-name', 'Tensi\u00f3n'));
+  const tTrack = el('div', 'track');
+  const tFill = el('div', 'fill');
+  tFill.style.width = `${tensionVal}%`;
+  tFill.style.background = tensionColor;
+  tTrack.appendChild(tFill);
+  tRow.appendChild(tTrack);
+  tRow.appendChild(el('span', 'faction-val', `${tensionVal}`));
+  body.appendChild(tRow);
+  if (tensionVal >= 70) {
+    body.appendChild(el('div', 'tab-warning', '\u26a0 La tensi\u00f3n est\u00e1 al l\u00edmite: huelgas, sabotajes y golpes de facci\u00f3n amenazan.'));
+  } else if (tensionVal >= 45) {
+    body.appendChild(el('div', 'tab-note', 'El descontento crece. Vigila las facciones y la moral.'));
+  }
   body.appendChild(el('h3', 'tab-sub', 'El Camino del Refugio'));
   body.appendChild(el('div', 'tab-note', 'Cada decisión importante inclina el rumbo del refugio. No hay camino correcto: solo consecuencias.'));
   const CAMINO_LABELS = [
