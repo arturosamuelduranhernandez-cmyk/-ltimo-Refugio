@@ -497,3 +497,16 @@ h1, h2, h3, button, .tab-sub, .modal-kicker {
 
 body.sin-crt::after { display: none; }
 #hint.hidden { display: none; }
+
+.icon-img {
+  width: 1.15em;
+  height: 1.15em;
+  object-fit: cover;
+  border-radius: 2px;
+  vertical-align: -0.22em;
+}
+
+.cond-img {
+  width: 1.3em;
+  height: 1.3em;
+}

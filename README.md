@@ -133,6 +133,8 @@ La interfaz del juego es la **consola del Administrador**: terminal de fósforo 
 
 Los moradores se presentan como **carnets de identificación** (foto de perfil, expediente, cargo y aptitudes). Para que cada morador muestre su retrato, sube su foto a `art/` con el nombre `perfil-<nombre>.jpg` en minúsculas y sin acentos (por ejemplo `perfil-marta.jpg`, `perfil-andres.jpg`, `perfil-oscar.jpg`); los nombres válidos son los del pool del juego: Marta, Andrés, Lucía, Elena, Tomás, Rosa, Iván, Carmen, Pablo, Nuria, Sergio, Aurora, Vega, Matías, Alba, Óscar, Inés y Bruno. Sin foto, el carnet muestra las iniciales.
 
+Los **iconos de ítems y afecciones** viven en `art/ui/` (recortados de las hojas de arte originales): comida, agua, chatarra, madera, caléndula, saúco, miel, jarabe, jarabe mejorado, machete, electrónica, baterías, huevos, leche, sauce, llantén, infusión y extracto, más las afecciones resfriado, quemadura, fractura, fiebre, herida, intoxicación e infección. Se muestran en el HUD, el Inventario y los carnets; los recursos sin icono propio siguen usando su emoji mientras llega su arte.
+
 ## Tecnología
 
 - JavaScript puro (ES modules) + Canvas 2D, sin dependencias ni build.

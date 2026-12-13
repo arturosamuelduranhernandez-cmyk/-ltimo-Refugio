@@ -54,3 +54,22 @@ export function perfilSrc(survivor) {
   if (!survivor) return null;
   return `art/perfil-${slug(survivor.name)}.jpg`;
 }
+
+const UI_ICONS = new Set([
+  'comida', 'agua', 'chatarra', 'madera', 'calendula', 'sauco', 'miel',
+  'jarabe', 'jarabe_mejorado', 'machete', 'electronica', 'baterias',
+  'huevos', 'leche', 'sauce', 'llanten', 'infusion', 'extracto',
+]);
+
+const COND_ICONS = new Set([
+  'resfriado', 'quemadura', 'fractura', 'fiebre', 'herida', 'intoxicacion', 'infeccion',
+]);
+
+export function uiIconSrc(id) {
+  return UI_ICONS.has(id) ? `art/ui/${id}.jpg` : null;
+}
+
+export function condIconSrc(condId) {
+  const key = condId.startsWith('herida') ? 'herida' : condId;
+  return COND_ICONS.has(key) ? `art/ui/cond-${key}.jpg` : null;
+}

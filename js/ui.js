@@ -6,7 +6,7 @@ import {
   quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf, plantarSemillas,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
-import { artSrc, perfilSrc } from './art.js';
+import { artSrc, perfilSrc, uiIconSrc, condIconSrc } from './art.js';
 import { saveGame, loadGame, clearSave } from './storage.js';
 import { reset } from './state.js';
 import { ROOM_TYPES, FACTIONS, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, RESOURCES, SKILLS } from './data.js';
@@ -40,6 +40,14 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text != null) node.textContent = text;
   return node;
+}
+
+function iconImg(src, cls = 'icon-img') {
+  const img = document.createElement('img');
+  img.className = cls;
+  img.src = src;
+  img.alt = '';
+  return img;
 }
 
 function fmtCost(cost) {
@@ -317,7 +325,11 @@ function refreshCards() {
     ref.condChips.innerHTML = '';
     for (const c of s.conditions) {
       const def = CONDITIONS[c.id];
-      const chip = el('span', 'cond-chip', `${def ? def.icon : '❓'} ${condLabel(c.id)}`);
+      const chip = el('span', 'cond-chip');
+      const csrc = condIconSrc(c.id);
+      if (csrc) chip.appendChild(iconImg(csrc, 'icon-img cond-img'));
+      else chip.appendChild(document.createTextNode(`${def ? def.icon : '❓'} `));
+      chip.appendChild(document.createTextNode(condLabel(c.id)));
       chip.title = def ? `${def.name}: eficiencia ×${def.eff}` : '';
       ref.condChips.appendChild(chip);
       if (def && def.treat && state.resources[def.treat] > 0 && !s.dead) {
@@ -720,7 +732,11 @@ function renderInventario(body) {
   body.appendChild(el('h3', 'tab-sub', '📦 Recursos'));
   for (const r of RESOURCES) {
     const row = el('div', 'inv-row');
-    row.append(el('span', null, `${r.icon} ${r.name}`), el('span', 'inv-val', String(Math.floor(state.resources[r.id] || 0))));
+    const label = el('span');
+    const src = uiIconSrc(r.id);
+    if (src) label.appendChild(iconImg(src));
+    label.appendChild(document.createTextNode(` ${r.name}`));
+    row.append(label, el('span', 'inv-val', String(Math.floor(state.resources[r.id] || 0))));
     body.appendChild(row);
   }
   body.appendChild(el('h3', 'tab-sub', '⚔️ Armería'));
@@ -728,7 +744,11 @@ function renderInventario(body) {
     for (let tier = 1; tier <= 3; tier++) {
       const g = GEAR.find(x => x.kind === kind && x.tier === tier);
       const row = el('div', 'inv-row');
-      row.append(el('span', null, `${g.icon} ${g.name}`), el('span', 'inv-val', String(state.armory[kind][tier - 1])));
+      const glabel = el('span');
+      const gsrc = uiIconSrc(g.id);
+      if (gsrc) glabel.appendChild(iconImg(gsrc));
+      glabel.appendChild(document.createTextNode(` ${g.name}`));
+      row.append(glabel, el('span', 'inv-val', String(state.armory[kind][tier - 1])));
       body.appendChild(row);
     }
   }
@@ -864,7 +884,10 @@ export function buildHudResources() {
   wrap.innerHTML = '';
   for (const id of HUD_RESOURCES) {
     const r = RESOURCES.find(x => x.id === id);
-    const span = el('span', null, `${r.icon} `);
+    const span = el('span');
+    const hsrc = uiIconSrc(id);
+    if (hsrc) span.appendChild(iconImg(hsrc));
+    else span.appendChild(document.createTextNode(`${r.icon} `));
     const b = el('b', null, '0');
     b.id = `res-${r.id}`;
     span.title = r.name;
