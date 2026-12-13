@@ -405,3 +405,5 @@ h1, h2, h3, button, .tab-sub, .modal-kicker {
   text-align: left;
 }
 .pick-btn:hover { box-shadow: 0 0 8px rgba(216, 160, 62, 0.2); }
+
+.repair-btn { border-color: var(--danger) !important; color: #d98a7f !important; }

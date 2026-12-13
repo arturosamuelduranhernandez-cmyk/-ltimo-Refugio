@@ -269,6 +269,27 @@ export function craft(recipeId) {
   addLog(`Fabricado: ${recipe.name}.`);
 }
 
+export function repairCostOf(room) {
+  if (!room) return null;
+  return { chatarra: 2 * room.level, madera: 1 * room.level };
+}
+
+export function repairRoom(roomId) {
+  const room = state.rooms[roomId];
+  if (!room || (!room.broken && !room.dirty)) return;
+  const cost = repairCostOf(room);
+  for (const [res, amount] of Object.entries(cost)) {
+    if ((state.resources[res] || 0) < amount) {
+      addLog(`Faltan materiales para reparar ${roomType(roomId).name}: ${Object.entries(cost).map(([r, n]) => `${n} ${r}`).join(', ')}.`);
+      return;
+    }
+  }
+  for (const [res, amount] of Object.entries(cost)) state.resources[res] -= amount;
+  room.broken = false;
+  room.dirty = false;
+  addLog(`${roomType(roomId).name} reparada y de nuevo operativa.`);
+}
+
 export function craftGear(gearId) {
   const g = GEAR.find(x => x.id === gearId);
   if (!g) return;

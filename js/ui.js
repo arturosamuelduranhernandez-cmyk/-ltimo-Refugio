@@ -3,7 +3,7 @@ import {
   sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
   imprisonSurvivor, setRegimeById, releaseSurvivor, executeSurvivor,
-  quarantineSurvivor, releaseQuarantine,
+  quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
 import { artSrc, perfilSrc } from './art.js';
@@ -130,6 +130,7 @@ export function initUI(canvas) {
     else if (action === 'ejecutar') executeSurvivor(Number(id));
     else if (action === 'cuarentena') quarantineSurvivor(Number(id));
     else if (action === 'sacar-cuarentena') releaseQuarantine(Number(id));
+    else if (action === 'repair') repairRoom(id);
     else if (action === 'exped') {
       const s = state.survivors.find(x => x.id === state.selected);
       const selEl = tabBody.querySelector(`select[data-focus="${id}"]`);
@@ -373,7 +374,15 @@ function renderRefugio(body) {
     if (def.horses) detail.push(`Caballos: ${def.horses[room.level - 1]}`);
     if (def.cells) detail.push(`Celdas: ${def.cells[room.level - 1]}`);
     if (def.trainSpeed) detail.push(`Formación ×${def.trainSpeed[room.level - 1]}`);
-    box.appendChild(el('div', 'room-detail', detail.join(' · ') + (room.broken ? ' · ⚠ AVERIADA' : '')));
+    box.appendChild(el('div', 'room-detail', detail.join(' · ') + (room.broken ? ' · ⚠ AVERIADA' : '') + (room.dirty ? ' · ⚠ Agua turbia' : '')));
+    if (room.broken || room.dirty) {
+      const cost = repairCostOf(room);
+      const rb = el('button', 'repair-btn', `Reparar (${fmtCost(cost)})`);
+      rb.dataset.action = 'repair';
+      rb.dataset.id = room.id;
+      rb.disabled = Object.entries(cost).some(([r, n]) => (state.resources[r] || 0) < n);
+      box.appendChild(rb);
+    }
     if (room.level < 3) {
       const btn = el('button', null, `Mejorar a Nv ${room.level + 1} (${fmtCost(def.upgradeCost[room.level - 1])})`);
       btn.dataset.action = 'upgrade';
