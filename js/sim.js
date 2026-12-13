@@ -1,7 +1,7 @@
 import { state, addLog, roomType, isNight, helpers, condLabel } from './state.js';
 import {
   HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS, RESOURCES,
-  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS, LEGADO_EVENTS, CONFLICTO_EVENTS, DIPLO_EVENTS,
+  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS, LEGADO_EVENTS, CONFLICTO_EVENTS, DIPLO_EVENTS, PANDEMIC_EVENTS,
 } from './data.js';
 
 Object.assign(state, helpers);
@@ -295,7 +295,7 @@ export function craftGear(gearId) {
 }
 
 export function assignToRoom(s, roomId) {
-  if (s.dead || s.exp || s.prisoner || isNight(state.time)) return;
+  if (s.dead || s.exp || s.prisoner || s.cuarentena || isNight(state.time)) return;
   const def = roomType(roomId);
   const room = state.rooms[roomId];
   if (!def || !room) return;
@@ -360,7 +360,7 @@ export function freeHorses() {
 }
 
 export function sendExpedition(s, zoneId, focus = null) {
-  if (s.exp || s.dead || s.prisoner) return;
+  if (s.exp || s.dead || s.prisoner || s.cuarentena) return;
   const zone = ZONES.find(z => z.id === zoneId);
   if (!zone) return;
   if (focus && !(zone.loot && zone.loot[focus])) focus = null;
@@ -724,6 +724,38 @@ function tickDiplomacia(dtH) {
   }
 }
 
+function tickContagio(dtH) {
+  if (state.gameOver) return;
+  const alive = state.survivors.filter(s => !s.dead);
+  const enfermas = ['resfriado', 'gripe', 'fiebre', 'infeccion'];
+  const sick = alive.filter(s => s.conditions.some(c => enfermas.includes(c.id)));
+  if (!sick.length) return;
+  for (const s of sick) {
+    if (!s.cuarentena && Math.random() < 0.004 * dtH * (alive.length / 6)) {
+      const target = state.randomHealthySurvivor();
+      if (target && !target.conditions.length) {
+        const grave = s.conditions.some(c => c.id === 'fiebre' || c.id === 'infeccion');
+        helpers.addCondition(target, grave ? 'gripe' : 'resfriado');
+      }
+    }
+    if (s.cuarentena) s.moral = clamp((s.moral || 50) - (1 / 24) * dtH, 0, 100);
+  }
+}
+
+function tickEpidemia(dtH) {
+  if (state.modal || state.gameOver) return;
+  if (state.epidemiaTimer == null) state.epidemiaTimer = 72 + Math.random() * 48;
+  state.epidemiaTimer -= dtH;
+  if (state.epidemiaTimer > 0) return;
+  state.epidemiaTimer = 72 + Math.random() * 48;
+  const enfermos = state.survivors.filter(s => !s.dead && s.conditions.length).length;
+  if (enfermos >= 3 && state.day >= 15) {
+    triggerEvent(PANDEMIC_EVENTS.find(e => e.id === 'pandemia'));
+  } else if (state.day >= 8 && enfermos < 3 && Math.random() < 0.3) {
+    triggerEvent(PANDEMIC_EVENTS.find(e => e.id === 'brote_gripe'));
+  }
+}
+
 function tickEvents(dtH) {
   if (state.modal) return;
   state.nextEventIn -= dtH;
@@ -873,6 +905,8 @@ export function update(dt) {
   tickTension(dtH);
   tickConflicto(dtH);
   tickDiplomacia(dtH);
+  tickContagio(dtH);
+  tickEpidemia(dtH);
   state.stats.daysSurvived = state.day;
   if (state.survivors.every(s => s.dead)) {
     state.gameOver = true;
@@ -900,4 +934,14 @@ export function releaseSurvivor(id, how) {
 export function executeSurvivor(id) {
   const s = state.survivors.find(x => x.id === id);
   if (s) helpers.executePrisoner(s);
+}
+
+export function quarantineSurvivor(id) {
+  const s = state.survivors.find(x => x.id === id);
+  if (s) helpers.cuarentenar(s);
+}
+
+export function releaseQuarantine(id) {
+  const s = state.survivors.find(x => x.id === id);
+  if (s) helpers.sacarCuarentena(s);
 }

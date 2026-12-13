@@ -169,6 +169,8 @@ export const CONDITIONS = {
   herida_grave: { name: 'Herida grave', icon: '🩸', eff: 0.4, drain: 8, worsenAfter: 24, worsensTo: 'infeccion', treat: 'vendaje' },
   infeccion: { name: 'Infección', icon: '🦠', eff: 0.5, drain: 10, worsenAfter: 36, worsensTo: null, treat: 'jarabe_mejorado' },
   resfriado: { name: 'Resfriado', icon: '🤧', eff: 0.8, drain: 0, worsenAfter: 48, worsensTo: 'infeccion', treat: 'jarabe' },
+  gripe: { name: 'Gripe', icon: '\ud83e\udd12', eff: 0.65, drain: 3, worsenAfter: 60, worsensTo: 'fiebre', treat: 'jarabe' },
+  fiebre: { name: 'Fiebre alta', icon: '\ud83d\ude37', eff: 0.35, drain: 7, worsenAfter: 48, worsensTo: 'infeccion', treat: 'jarabe' },
   intoxicacion: { name: 'Intoxicación', icon: '🤢', eff: 0.6, drain: 6, worsenAfter: 24, worsensTo: 'infeccion', treat: 'jarabe' },
   fractura: { name: 'Fractura', icon: '🦴', eff: 0, drain: 0, worsenAfter: 0, worsensTo: null, treat: 'vendaje', rest: true },
   agotamiento: { name: 'Agotamiento', icon: '😵', eff: 0.6, drain: 0, worsenAfter: 0, worsensTo: null, treat: null },
@@ -1084,6 +1086,49 @@ export const DIPLO_EVENTS = [
       { label: 'Aceptar la alianza', fx: st => { st.diplo.alianza = true; st.diplo.relacion += 15; st.moralAll(3); st.factionShift('renacentistas', 3); st.caminoShift('renacimiento', 2); return 'Dos refugios emiten ahora con el mismo sello de identificación. La gente apenas duerme esa noche, pero no de miedo: por primera vez en décadas, alguien está de nuestro lado.'; } },
       { label: 'Rechazar: cada refugio por su lado', fx: st => { st.diplo.relacion -= 10; st.factionShift('custodios', 2); st.caminoShift('aislamiento', 1); return 'Agradecen la franqueza y cierran el tema sin drama. El comercio seguirá, dicen, mientras convenga a ambos. En diplomacia, eso se llama frialdad; en el yermo, comunidad.'; } },
       { label: 'Exigir mejores condiciones', fx: st => { st.diplo.relacion -= 5; st.factionShift('supervivencialistas', 1); return 'Negocian duro y aceptan parte, pero la propuesta queda congelada hasta nueva señal. Oportunidades así no maduran: se marchitan.'; } },
+    ],
+  },
+];
+
+function aislarEnfermos(st) {
+  const enfermos = st.survivors.filter(s2 => !s2.dead && !s2.exp && s2.conditions.length && !s2.cuarentena);
+  enfermos.forEach(s2 => st.cuarentenar(s2));
+  return enfermos.length;
+}
+
+function infectar(st, condId, max) {
+  const sanos = st.survivors.filter(s2 => !s2.dead && !s2.exp && !s2.conditions.length);
+  const elegidos = [];
+  const n = Math.min(max, sanos.length);
+  for (let i = 0; i < n; i++) {
+    const s2 = sanos.splice(Math.floor(Math.random() * sanos.length), 1)[0];
+    st.addCondition(s2, condId);
+    elegidos.push(s2);
+  }
+  return elegidos;
+}
+
+export const PANDEMIC_EVENTS = [
+  {
+    id: 'brote_gripe', title: 'Brote en viviendas', icon: '\ud83e\udd27', arc: true, arcTitle: 'Sanidad del refugio',
+    text: 'Toses secas que se arrastran por los pasillos desde hace dos d\u00edas. Ya son varios los que duermen mal y trabajan peor. En un refugio bajo tierra, el aire se comparte de m\u00e1s.',
+    condition: st => st.day >= 8 && st.survivors.filter(s2 => !s2.dead).length >= 3,
+    apply: st => { st.epidemiaCasos = infectar(st, 'resfriado', 2).length; },
+    options: [
+      { label: 'Aislar a los enfermos', fx: st => { const n = aislarEnfermos(st); st.tensionShift(2); st.moralAll(-1); return `${n || 'Los'} enfermos duermen a partir de ahora separados, con su vajilla marcada. Nadie protesta en voz alta, pero el refugio aprende qu\u00e9 es mirar a un compa\u00f1ero como a una amenaza.`; } },
+      { label: 'Repartir jarabes', fx: st => { let curados = 0; for (const s2 of st.survivors) { if (s2.dead || !s2.conditions.length) continue; const c = s2.conditions.find(x => x.id === 'resfriado'); if (c && (st.resources.jarabe || 0) > 0) { st.resources.jarabe -= 1; s2.conditions = s2.conditions.filter(x => x !== c); curados += 1; } } st.factionShift('renacentistas', 1); return curados ? `${curados} catarros se cortan de ra\u00edz con el jarabe de sa\u00faco. La toser\u00eda de los pasillos baja un grado, y con ella, el miedo.` : 'El botiqu\u00edn no tiene jarabes. La orden queda apuntada en el Diario, por si el brote decide volver cuando s\u00ed haya.'; } },
+      { label: 'No es m\u00e1s que un catarro', fx: st => { st.tensionShift(2); st.moralAll(-1); st.factionShift('esc\u00e9pticos', 1); return 'La vida sigue. Tambi\u00e9n la tos. En dos literas, alguien se tapa la boca con la manta y no dice lo que piensa: que el aire de este refugio no perdona.'; } },
+    ],
+  },
+  {
+    id: 'pandemia', title: 'Pandemia', icon: '\ud83e\ua7a8', arc: true, arcTitle: 'Sanidad del refugio',
+    text: 'Lo que empez\u00f3 como toses ya tiene nombre. La fiebre corre de litera en litera, el comedor est\u00e1 a media plantilla y en el pasillo este ya no se oye otra cosa que respirar. El refugio entero sabe lo que viene si nadie lo para.',
+    condition: st => st.day >= 15 && st.survivors.filter(s2 => !s2.dead && s2.conditions.length).length >= 3,
+    apply: st => { infectar(st, 'fiebre', 2); st.moralAll(-2); },
+    options: [
+      { label: 'Cuarentena total del ala enferma', fx: st => { const n = aislarEnfermos(st); st.tensionShift(5); st.moralAll(-2); return `${n} personas quedan confinadas con turnos de entrega de agua en la puerta. La producci\u00f3n se resiente; el contagio, mucho m\u00e1s. Alguien escribe en una puerta: \u00abAqu\u00ed dentro tambi\u00e9n somos el refugio\u00bb.`; } },
+      { label: 'Cura masiva con Jarabe Mejorado', fx: st => { let curados = 0; for (const s2 of st.survivors) { if (s2.dead || !s2.conditions.length) continue; const c = s2.conditions.find(x => CONDITIONS[x.id] && CONDITIONS[x.id].treat); if (c && (st.resources.jarabe_mejorado || 0) > 0) { st.resources.jarabe_mejorado -= 1; s2.conditions = s2.conditions.filter(x => x !== c); curados += 1; } } if (curados) { st.moralAll(3); st.factionShift('renacentistas', 2); return `${curados} enfermos vuelven a levantarse en dos d\u00edas. El Jarabe Mejorado pasa de receta a leyenda, y el Taller, de sala a fortaleza.`; } st.moralAll(-1); return 'No hay ni un frasco de Jarabe Mejorado en el almac\u00e9n. La decisi\u00f3n m\u00e1s sabia, hoy, no existe. Solo quedan las malas.'; } },
+      { label: 'Dejar que siga su curso', fx: st => { st.tensionShift(3); st.moralAll(-3); st.factionShift('supervivencialistas', 1); return 'Sin cuarentena ni botiqu\u00edn, el refugio tira como puede. Los fuertes curan; los d\u00e9biles, ya se sabe. El n\u00famero de platos que se recogen cada noche empieza a no cuadrar.'; } },
     ],
   },
 ];

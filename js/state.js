@@ -65,6 +65,26 @@ export const helpers = {
     state.camino[clave] = Math.max(0, (state.camino[clave] || 0) + delta);
   },
 
+  cuarentenar(s) {
+    if (!s || s.dead || s.exp || s.prisoner || s.cuarentena) return false;
+    s.cuarentena = true;
+    s.task = { type: 'descansar', roomId: 'viviendas' };
+    addLog(`${s.name} queda en cuarentena sanitaria.`);
+    return true;
+  },
+
+  sacarCuarentena(s) {
+    if (!s || !s.cuarentena) return false;
+    s.cuarentena = false;
+    s.task = { type: 'descansar', roomId: 'viviendas' };
+    addLog(`${s.name} sale de la cuarentena.`);
+    return true;
+  },
+
+  sickCount() {
+    return state.survivors.filter(s => !s.dead && s.conditions.length).length;
+  },
+
   tensionShift(delta) {
     state.tension = Math.min(100, Math.max(0, (state.tension ?? 15) + delta));
   },
@@ -163,6 +183,7 @@ export const helpers = {
     const s = makeSurvivor(bg);
     s.task = { type: 'descansar', roomId: 'viviendas' };
     state.survivors.push(s);
+    if (Math.random() < 0.08) state.addCondition(s, 'resfriado');
     const story = NEWCOMER_STORIES[Math.floor(Math.random() * NEWCOMER_STORIES.length)];
     addLog(`${s.name} (${s.role}) se une al refugio. ${story}.`);
     return s;
@@ -181,7 +202,9 @@ export function restoreNextId() {
 export function condLabel(condId) {
   const labels = {
     herida_leve: 'herida leve', herida_grave: 'herida grave', infeccion: 'infección',
-    resfriado: 'resfriado', intoxicacion: 'intoxicación', fractura: 'fractura', agotamiento: 'agotamiento',
+    resfriado: 'resfriado', gripe: 'gripe', fiebre: 'fiebre alta',
+    quemadura: 'quemadura',
+    intoxicacion: 'intoxicación', fractura: 'fractura', agotamiento: 'agotamiento',
   };
   return labels[condId] || condId;
 }
@@ -233,6 +256,7 @@ export function reset() {
   state.tension = 15;
   state.conflicto = { step: 0, flags: {} };
   state.conflictoTimer = 48 + Math.random() * 24;
+  state.epidemiaTimer = 72 + Math.random() * 48;
   const NOMBRES_REFUGIO = ['Faro', 'Nueva Esperanza', 'El B\u00fanquer', 'Los Arcos', 'Colonia 9', 'La Baliza'];
   state.diplo = {
     nombre: NOMBRES_REFUGIO[Math.floor(Math.random() * NOMBRES_REFUGIO.length)],

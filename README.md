@@ -77,6 +77,13 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - Traicionar una caravana da botín inmediato pero deja marca permanente: la relación se hunde, el otro refugio "recuerda la traición" y tarde o temprano llega la represalia. Con Puerta nivel 2 o armas en la armería se puede resistir con pérdidas menores.
 - El contacto del arco La Verdad de la Superficie abre el canal diplomático directamente.
 
+### Pandemias y cuarentena
+- Las enfermedades infecciosas (resfriado, gripe, fiebre alta) **se contagian** entre moradores que conviven sin aislar: cuanto más gente sana haya, más rápido corre. La cadena es real: un resfriado sin tratar empeora a gripe, la gripe a fiebre alta y la fiebre puede terminar en infección mortal.
+- En **Gobierno → Sanidad** ves a todos los enfermos con sus padecimientos y puedes tratarlos (si hay medicinas) o ponerlos en **cuarentena**: el aislado deja de contagiar, pero no trabaja, no puede salir de expedición y pierde moral día a día.
+- Cada pocos días la sanidad del refugio evalúa la situación: si hay enfermos puede saltar un **brote** (toses en los pasillos), y si la cosa se extiende (3 o más enfermos a partir del día 15) llega la **pandemia**: fiebre que corre de litera en litera y moral por los suelos.
+- Respuestas al brote: aislar a los enfermos (sube la tensión), repartir jarabes de saúco o dejarlo pasar. Ante la pandemia: **cuarentena total del ala enferma**, **cura masiva con Jarabe Mejorado** (cura a todos los enfermos de golpe y levanta la moral) o dejar que siga su curso, con lo que eso supone.
+- Algunas llegadas del yermo vienen ya enfermas: aceptarlas sin mirar puede ser el origen del brote.
+
 ### Correccional
 - Sala construible y mejorable: nivel 1 con 2 celdas, nivel 2 con 4 y nivel 3 con 6.
 - En la pestaña **Gobierno** puedes encarcelar a cualquier morador y decidir su régimen: celda común, trabajos forzados (producen chatarra y madera), aislamiento total o reeducación (lo libera en 3 días con la moral recuperada).
@@ -127,6 +134,6 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 - [x] Registro del Camino del Refugio (supervivencia, renacimiento, autoridad, aislamiento, expansión)
 - [ ] Radio: propaganda, comercio y diplomacia con otros refugios
 - [x] Armas y armaduras para expediciones (Sala de Armas y Armaduras)
-- [ ] Pandemias y cuarentenas
+- [x] Pandemias y cuarentena: contagio real, brotes, pandemia, cuarentena en Gobierno → Sanidad y cura masiva
 - [ ] Arco narrativo del anterior Administrador
 - [ ] Sprites y dirección de arte final (vista lateral completa del refugio)

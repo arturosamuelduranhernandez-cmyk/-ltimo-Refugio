@@ -3,6 +3,7 @@ import {
   sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
   imprisonSurvivor, setRegimeById, releaseSurvivor, executeSurvivor,
+  quarantineSurvivor, releaseQuarantine,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
 import { artSrc } from './art.js';
@@ -74,6 +75,7 @@ export function statusOfLocal(s) {
   }
   if (s.task.type === 'dormir') return 'Durmiendo 😴';
   if (s.task.type === 'preso') return 'Preso en el Correccional';
+  if (s.cuarentena) return 'En cuarentena';
   if (s.task.type === 'descansar') return 'Descansando';
   if (s.task.type === 'estudiar') return `Estudiando (${Math.round(s.training || 0)}%)`;
   const def = roomType(s.task.roomId);
@@ -126,6 +128,8 @@ export function initUI(canvas) {
     else if (action === 'regime') setRegimeById(Number(id), btn.dataset.regime);
     else if (action === 'liberar') releaseSurvivor(Number(id));
     else if (action === 'ejecutar') executeSurvivor(Number(id));
+    else if (action === 'cuarentena') quarantineSurvivor(Number(id));
+    else if (action === 'sacar-cuarentena') releaseQuarantine(Number(id));
     else if (action === 'exped') {
       const s = state.survivors.find(x => x.id === state.selected);
       const selEl = tabBody.querySelector(`select[data-focus="${id}"]`);
@@ -431,6 +435,41 @@ function renderGobierno(body) {
       }
     }
   }
+  body.appendChild(el('h3', 'tab-sub', 'Sanidad'));
+  const enfermos = state.survivors.filter(s => !s.dead && s.conditions.length);
+  if (!enfermos.length) {
+    body.appendChild(el('div', 'tab-note', 'Nadie esta enfermo. Vigila el aire viciado, el agua y las llegadas del exterior.'));
+  } else {
+    body.appendChild(el('div', 'tab-note', 'Las enfermedades se contagian entre moradores. Poner a alguien en cuarentena detiene el contagio, pero lo saca de la produccion y le baja la moral.'));
+    for (const s of enfermos) {
+      const box = el('div', 'room-row');
+      const conds = s.conditions.map(c => condLabel(c.id)).join(', ');
+      box.appendChild(el('div', 'room-head', `${s.name} - ${conds}`));
+      box.appendChild(el('div', 'room-detail', `Salud: ${Math.round(s.health)}%. ${s.cuarentena ? 'En cuarentena (no contagia, no trabaja).' : 'Sin aislar: puede contagiar.'}`));
+      const btns = el('div', 'prison-btns');
+      for (const c of s.conditions) {
+        const def = CONDITIONS[c.id];
+        if (def && def.treat && (state.resources[def.treat] || 0) > 0) {
+          const bt = el('button', 'treat-btn', `Curar ${condLabel(c.id)}`);
+          bt.dataset.cond = c.id;
+          btns.appendChild(bt);
+        }
+      }
+      if (s.cuarentena) {
+        const bq = el('button', 'pick-btn', 'Sacar de cuarentena');
+        bq.dataset.action = 'sacar-cuarentena';
+        bq.dataset.id = String(s.id);
+        btns.appendChild(bq);
+      } else {
+        const bq = el('button', 'pick-btn', 'Cuarentena');
+        bq.dataset.action = 'cuarentena';
+        bq.dataset.id = String(s.id);
+        btns.appendChild(bq);
+      }
+      box.appendChild(btns);
+      body.appendChild(box);
+    }
+  }
   body.appendChild(el('h3', 'tab-sub', 'Diplomacia'));
   const d = state.diplo;
   if (!d || !d.conocido) {
@@ -582,7 +621,7 @@ function renderYermo(body) {
     }
     body.appendChild(el('div', 'tab-note', 'Elige un explorador disponible:'));
     body.appendChild(el('div', 'tab-note', 'Elige un explorador disponible:'));
-    for (const s of state.survivors.filter(x => !x.dead && !x.exp && !x.prisoner && !x.conditions.some(c => c.id === 'fractura'))) {
+    for (const s of state.survivors.filter(x => !x.dead && !x.exp && !x.prisoner && !x.cuarentena && !x.conditions.some(c => c.id === 'fractura'))) {
       const pick = el('button', 'pick-btn', `${s.name} — ${s.role}`);
       pick.dataset.action = 'pick';
       pick.dataset.id = String(s.id);
