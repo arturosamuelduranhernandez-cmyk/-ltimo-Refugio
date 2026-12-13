@@ -808,8 +808,8 @@ export const SUPERFICIE_EVENTS = [
     condition: st => st.arc2 && st.arc2.step === 2 && st.day >= 30 && (st.day >= 45 || (st.rooms.radio && !st.rooms.radio.broken)),
     apply: () => {},
     options: [
-      { label: 'Responder con nuestra posici\u00f3n', fx: st => { st.arc2.flags.otro = 'contactado'; st.arc2.step = 3; st.factionShift('renacentistas', 4); st.factionShift('custodios', -3); st.caminoShift('renacimiento', 2); st.caminoShift('expansion', 1); return 'Tres noches despu\u00e9s, la voz pronuncia el nombre de nuestro refugio. Ya sab\u00edan d\u00f3nde est\u00e1bamos. Y a\u00fan as\u00ed siguen hablando.'; } },
-      { label: 'Triangular su posici\u00f3n sin contestar', fx: st => { st.arc2.flags.otro = 'triangulado'; st.arc2.step = 3; st.factionShift('custodios', 3); st.caminoShift('autoridad', 1); return 'Cruzando se\u00f1ales, lo sit\u00faan a dos d\u00edas de marcha al noreste. Un refugio con protocolos es un refugio con algo que defender. O con algo que esconder.'; } },
+      { label: 'Responder con nuestra posici\u00f3n', fx: st => { st.arc2.flags.otro = 'contactado'; st.arc2.step = 3; st.factionShift('renacentistas', 4); st.factionShift('custodios', -3); st.caminoShift('renacimiento', 2); st.caminoShift('expansion', 1); st.diplo.conocido = true; st.diplo.relacion += 15; return 'Tres noches despu\u00e9s, la voz pronuncia el nombre de nuestro refugio. Ya sab\u00edan d\u00f3nde est\u00e1bamos. Y a\u00fan as\u00ed siguen hablando.'; } },
+      { label: 'Triangular su posici\u00f3n sin contestar', fx: st => { st.arc2.flags.otro = 'triangulado'; st.arc2.step = 3; st.factionShift('custodios', 3); st.caminoShift('autoridad', 1); st.diplo.conocido = true; return 'Cruzando se\u00f1ales, lo sit\u00faan a dos d\u00edas de marcha al noreste. Un refugio con protocolos es un refugio con algo que defender. O con algo que esconder.'; } },
       { label: 'Ordenar silencio de radio permanente', fx: st => { st.arc2.flags.otro = 'silencio'; st.arc2.step = 3; st.factionShift('esc\u00e9pticos', 2); st.caminoShift('aislamiento', 3); return 'La emisora baja la voz a un susurro interno. Lo que no se escucha, no puede invitar a nadie. Aunque tampoco avisarte de que ya te encontraron.'; } },
     ],
   },
@@ -1015,6 +1015,75 @@ export const CONFLICTO_EVENTS = [
       { label: 'Reprimir todo movimiento organizado', fx: st => { st.conflicto.flags.final = 'reprimido'; st.conflicto.step = 99; st.tensionShift(-25); Object.keys(st.factions).forEach(f => st.factionShift(f, -8)); st.moralAll(-6); st.caminoShift('autoridad', 5); return 'Reuniones prohibidas, listas de nombres, turnos de silencio. El refugio funciona como un mecanismo bien engranado y mal amortiguado. Nadie protesta. Nadie conversa tampoco.'; } },
       { label: 'Aliarte con el grupo dominante', fx: st => { st.conflicto.flags.final = 'aliado'; st.conflicto.step = 99; st.tensionShift(-20); const f = st.faccionDominante() || 'custodios'; st.factionShift(f, 10); Object.keys(st.factions).forEach(o => { if (o !== f) st.factionShift(o, -6); }); st.moralAll(-3); st.caminoShift('autoridad', 3); return 'Hay un bando ganador y una mesa donde ya no se sientan todos. Gobernar con aliados es gobernar r\u00e1pido; gobernar r\u00e1pido, a veces, es no ver lo que queda fuera de la l\u00e1mpara.'; } },
       { label: 'Sostener el equilibrio entre todos', fx: st => { st.conflicto.flags.final = 'equilibrio'; st.conflicto.step = 99; st.tensionShift(-15); Object.keys(st.factions).forEach(f => st.factionShift(f, 2)); st.moralAll(3); st.caminoShift('renacimiento', 1); return 'Ni vencedores ni vencidos: un consejo rotatorio, repartos auditados, quejas con formulario. Es agotador y lento, y cada semana alguien declara que se acab\u00f3 el mundo por demasiada democracia. Hasta ahora, se aguanta.'; } },
+    ],
+  },
+];
+
+export const DIPLO_EVENTS = [
+  {
+    id: 'diplo_contacto', title: 'Una voz contesta', icon: '\ud83d\udcfb', arc: true, arcTitle: 'Diplomacia por radio',
+    text: 'Por primera vez desde que la radio emite, la est\u00e1tica se corta y una voz responde: se presentan como refugio organizado, preguntan qui\u00e9nes somos y qu\u00e9 queremos. Todo el turno de radio te mira. La primera palabra que digas los definir\u00e1 durante a\u00f1os.',
+    condition: st => st.diplo && !st.diplo.conocido && st.diplo.step === 0 && st.rooms.radio && !st.rooms.radio.broken && st.day >= 10,
+    apply: () => {},
+    options: [
+      { label: 'Presentarnos abiertamente', fx: st => { st.diplo.conocido = true; st.diplo.step = 1; st.diplo.relacion += 20; st.factionShift('renacentistas', 2); st.caminoShift('renacimiento', 1); return 'Comparten su posici\u00f3n sin rodeos y proponen mantener el canal abierto. No todo el mundo en el refugio cree que sea buena idea, pero por primera vez en a\u00f1os, el mundo tiene otra voz.'; } },
+      { label: 'Escuchar sin dar datos', fx: st => { st.diplo.conocido = true; st.diplo.step = 1; st.diplo.relacion += 5; st.factionShift('custodios', 2); st.caminoShift('autoridad', 1); return 'Recogen todo lo que dices y no devuelven nada. Ellos tambi\u00e9n saben jugar a esto. El canal queda abierto, con desconfianza por ambos lados.'; } },
+      { label: 'Amenazarlos para que se alejen', fx: st => { st.diplo.conocido = true; st.diplo.step = 1; st.diplo.relacion -= 25; st.factionShift('supervivencialistas', 2); st.caminoShift('autoridad', 1); return 'Silencio largo, y luego una sola frase: \u00abAnotado\u00bb. Cortan el contacto. Desde esa noche, la frecuencia emite ruido de fondo cada vez que nuestro turno empieza.'; } },
+    ],
+  },
+  {
+    id: 'diplo_caravana', title: 'La caravana comercial', icon: '\ud83d\ude9a', arc: true, arcTitle: 'Diplomacia por radio',
+    text: 'Llega a la puerta una caravana del otro refugio: una carretilla reforzada, dos personas con brazaletes del mismo color y un cuaderno de trueques. Ofrecen comida y agua limpia a cambio de materiales. Esperan respuesta con la paciencia de quien tiene m\u00e1s clientes.',
+    condition: st => st.diplo && st.diplo.conocido && st.diplo.relacion >= 15 && st.rooms.radio && !st.rooms.radio.broken,
+    apply: () => {},
+    options: [
+      { label: 'Comerciar', fx: st => { if ((st.resources.tela || 0) < 2 || (st.resources.chatarra || 0) < 4) { st.diplo.relacion -= 5; return 'No tienes los materiales acordados. La caravana espera un rato y se marcha; en la radio, la pr\u00f3xima cita sale directamente a buz\u00f3n.'; } st.resources.tela -= 2; st.resources.chatarra -= 4; st.resources.comida += 8; st.resources.agua += 6; st.diplo.tratos += 1; st.diplo.relacion += 5; st.factionShift('renacentistas', 2); st.caminoShift('expansion', 1); if (st.diplo.alianza) { st.resources.miel += 2; return 'Trato cerrado, y como aliados añaden un tarro de miel de cortesía. Los trueques con amigos siempre llevan algún extra.'; } return 'Trato cerrado con apret\u00f3n de manos. La comida entra en el almacén antes de que la caravana desaparezca en la niebla.'; } },
+      { label: 'Rechazar con educación', fx: st => { st.diplo.relacion -= 5; return 'Anotan el rechazo sin drama y siguen ruta. \u00abOtra vez será\u00bb, dicen. El comercio, como todo, se desgasta si nadie lo cuida.'; } },
+      { label: 'Saquear la caravana', fx: st => { st.resources.comida += 12; st.resources.agua += 8; st.resources.tela += 2; st.diplo.relacion -= 60; st.diplo.traidor = true; st.moralAll(-3); st.factionShift('custodios', 2); st.caminoShift('autoridad', 1); return 'Al anochecer hay más en el almacén y dos personas menos en el yermo. La radio del otro refugio emite esa noche una sola frase, repetida cada hora: \u00abSabemos quiénes fueron\u00bb.'; } },
+    ],
+  },
+  {
+    id: 'diplo_ayuda', title: 'Piden ayuda', icon: '\ud83e\ude7a', arc: true, arcTitle: 'Diplomacia por radio',
+    text: 'Por la radio llega una petición formal: un brote infecta su refugio y piden agua limpia y algún jarabe. Ofrecen gratitud, mejor relación y \u00abque no se olvide\u00bb. La medicina que salga por esa puerta no volverá, pero las historias viajan.',
+    condition: st => st.diplo && st.diplo.conocido && st.diplo.relacion < 15 && st.rooms.radio && !st.rooms.radio.broken,
+    apply: () => {},
+    options: [
+      { label: 'Ayudar sin condiciones', fx: st => { if ((st.resources.agua || 0) < 6) { st.diplo.relacion -= 5; return 'No tienes agua que sobrar. Comunica tus excusas por radio; agradecen la franqueza, pero la necesidad no entiende de ela.'; } st.resources.agua -= 6; if ((st.resources.jarabe || 0) >= 1) st.resources.jarabe -= 1; st.diplo.relacion += 18; st.moralAll(2); st.factionShift('renacentistas', 1); st.caminoShift('renacimiento', 1); return 'Un litro por aquí, un jarabe por allá. Días después, la radio anuncia por el canal común que este refugio supo responder. La gente duerme un poco mejor.'; } },
+      { label: 'Negar la ayuda', fx: st => { st.diplo.relacion -= 8; st.factionShift('escépticos', 1); return 'La respuesta es breve y la escuchan varios refugios en el canal. Nadie dice nada. Todos apuntan.'; } },
+      { label: 'Ayudar, pero cobrando', fx: st => { st.resources.chatarra += 5; st.resources.tela += 2; st.diplo.relacion -= 5; st.factionShift('supervivencialistas', 1); return 'Pagan sin discutir, en materiales y a tiempo. Todo queda registrado en su cuaderno de deudas, en la página donde van los favores vendidos.'; } },
+    ],
+  },
+  {
+    id: 'diplo_hostil', title: 'El emisario hostil', icon: '\u26a0', arc: true, arcTitle: 'Diplomacia por radio',
+    text: 'Un emisario del otro refugio espera junto a la verja: no pide, exige. Dice que sus reservas son bajas y que \u00abcompartir\u00bb es más sensato que esperar consecuencias. Tiene el acento de quien ya ha usado esa frase antes con resultados.',
+    condition: st => st.diplo && st.diplo.conocido && st.diplo.relacion <= -25 && st.rooms.radio && !st.rooms.radio.broken,
+    apply: () => {},
+    options: [
+      { label: 'Pagar el tributo', fx: st => { st.resources.comida -= 10; st.resources.agua -= 8; st.diplo.relacion += 5; st.moralAll(-2); return 'Se van con las mochilas llenas y una promesa de que \u00abno hará falta repetir\u00bb, dicha de forma que promete justo lo contrario. El refugio paga y aprende el precio del miedo.'; } },
+      { label: 'Negar y preparar la defensa', fx: st => { st.diplo.represalia_pendiente = true; st.diplo.relacion -= 5; st.moralAll(1); st.factionShift('custodios', 2); st.caminoShift('autoridad', 1); return 'El emisario asiente, casi satisfecho, y anota algo en su cuaderno antes de irse. Esa noche se duplican los turnos de guardia, porque todos saben lo que viene.'; } },
+      { label: 'Amenazar de vuelta', fx: st => { st.diplo.represalia_pendiente = true; st.diplo.relacion -= 10; st.factionShift('supervivencialistas', 2); return 'Sales a la verja con lo que hace falta que vean. El emisario se encoge de hombros: \u00abLos dos perdemos entonces\u00bb. Quizás. Pero tú tendrás la primera palabra.'; } },
+    ],
+  },
+  {
+    id: 'diplo_represalia', title: 'La represalia', icon: '\ud83d\udd25', arc: true, arcTitle: 'Diplomacia por radio',
+    text: 'De noche, la caravana armada del otro refugio golpea la compuerta: vienen por lo que consideran suyo, y un poco más. No traen cuaderno de trueques esta vez. Traen palancas.',
+    condition: st => st.diplo && st.diplo.conocido && st.diplo.represalia_pendiente,
+    apply: () => {},
+    options: [
+      { label: 'Resistir', fx: st => { st.diplo.represalia_pendiente = false; const puerta = (st.rooms.puerta && st.rooms.puerta.level) || 1; const armas = (st.armory.arma || []).reduce((a, b) => a + b, 0); if (puerta >= 2 || armas > 0) { st.resources.chatarra -= 2; st.moralAll(3); st.diplo.relacion -= 10; st.factionShift('custodios', 3); st.caminoShift('autoridad', 1); return 'La puerta aguantó y las armas hablaron primero. Se retiran con un herido y sin botín, pero el mensaje queda: este refugio no es una despensa. En el canal, esa noche, nadie emitió.'; } st.resources.comida -= 15; st.resources.agua -= 10; st.moralAll(-5); st.caminoShift('supervivencia', 1); return 'La puerta cede en la bisagra y saquean rápido, con práctica. Se van antes del alba. Lo único que dejaron fue una marca con su símbolo, para que se sepa quién pudo.'; } },
+      { label: 'Pagar todo lo que piden', fx: st => { st.diplo.represalia_pendiente = false; st.resources.comida -= 18; st.resources.agua -= 12; st.resources.combustible -= 4; st.diplo.relacion += 10; st.moralAll(-3); return 'Entregan y se retiran. La relación mejora por la vía del terror bien administrado. El refugio come menos esta semana; el miedo, menos todavía.'; } },
+      { label: 'Esconderse y dejar que saqueen', fx: st => { st.diplo.represalia_pendiente = false; st.resources.comida -= 10; st.resources.agua -= 6; st.moralAll(-4); st.factionShift('escépticos', 2); return 'Nadie abre la puerta interior. Fuera, las palancas hacen su trabajo con calma profesional. Cuando salen, se encuentra el cuaderno de trueques clavado en la verja, abierto por la página de nuestro nombre.'; } },
+    ],
+  },
+  {
+    id: 'diplo_alianza', title: 'Propuesta de alianza', icon: '\ud83e\udd1d', arc: true, arcTitle: 'Diplomacia por radio',
+    text: 'Por la radio, con toda formalidad, proponen una alianza: intercambio preferente de recursos, aviso de peligros comunes y, si algún día uno cae, refugio para el otro. Lo firman con nombres y todo. Esperan respuesta para el próximo turno.',
+    condition: st => st.diplo && st.diplo.conocido && !st.diplo.alianza && st.diplo.relacion >= 60 && st.rooms.radio && !st.rooms.radio.broken,
+    apply: () => {},
+    options: [
+      { label: 'Aceptar la alianza', fx: st => { st.diplo.alianza = true; st.diplo.relacion += 15; st.moralAll(3); st.factionShift('renacentistas', 3); st.caminoShift('renacimiento', 2); return 'Dos refugios emiten ahora con el mismo sello de identificación. La gente apenas duerme esa noche, pero no de miedo: por primera vez en décadas, alguien está de nuestro lado.'; } },
+      { label: 'Rechazar: cada refugio por su lado', fx: st => { st.diplo.relacion -= 10; st.factionShift('custodios', 2); st.caminoShift('aislamiento', 1); return 'Agradecen la franqueza y cierran el tema sin drama. El comercio seguirá, dicen, mientras convenga a ambos. En diplomacia, eso se llama frialdad; en el yermo, comunidad.'; } },
+      { label: 'Exigir mejores condiciones', fx: st => { st.diplo.relacion -= 5; st.factionShift('supervivencialistas', 1); return 'Negocian duro y aceptan parte, pero la propuesta queda congelada hasta nueva señal. Oportunidades así no maduran: se marchitan.'; } },
     ],
   },
 ];

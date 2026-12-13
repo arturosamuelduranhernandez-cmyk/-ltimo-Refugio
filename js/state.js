@@ -233,6 +233,17 @@ export function reset() {
   state.tension = 15;
   state.conflicto = { step: 0, flags: {} };
   state.conflictoTimer = 48 + Math.random() * 24;
+  const NOMBRES_REFUGIO = ['Faro', 'Nueva Esperanza', 'El B\u00fanquer', 'Los Arcos', 'Colonia 9', 'La Baliza'];
+  state.diplo = {
+    nombre: NOMBRES_REFUGIO[Math.floor(Math.random() * NOMBRES_REFUGIO.length)],
+    conocido: false,
+    relacion: 0,
+    alianza: false,
+    represalia_pendiente: false,
+    traidor: false,
+    step: 0,
+  };
+  state.diploTimer = 120 + Math.random() * 48;
   state.gameOver = false;
   state.stats = { daysSurvived: 1, survivorsLost: 0, expeditionsDone: 0 };
   state.armory = { arma: [0, 0, 0], armadura: [0, 0, 0] };

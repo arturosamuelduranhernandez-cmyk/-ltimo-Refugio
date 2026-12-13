@@ -431,6 +431,25 @@ function renderGobierno(body) {
       }
     }
   }
+  body.appendChild(el('h3', 'tab-sub', 'Diplomacia'));
+  const d = state.diplo;
+  if (!d || !d.conocido) {
+    body.appendChild(el('div', 'tab-note', 'Sin contacto con otros refugios. Construye una Estaci\u00f3n de Radio y mant\u00e9nla emitendo para abrir un canal.'));
+  } else {
+    const rel = Math.max(-100, Math.min(100, d.relacion));
+    const estado = d.alianza ? 'Aliados' : rel >= 60 ? 'Cercanos' : rel >= 25 ? 'Amistoso' : rel >= -20 ? 'Neutral' : rel >= -50 ? 'Tenso' : 'Hostil';
+    body.appendChild(el('div', 'tab-note', `${d.nombre} \u2014 ${estado}${d.traidor ? ' (recuerdan una traici\u00f3n)' : ''}${d.represalia_pendiente ? ' \u26a0 amenazan con represalia' : ''}`));
+    const rRow = el('div', 'faction-row');
+    rRow.append(el('span', 'faction-name', 'Relaci\u00f3n'));
+    const rTrack = el('div', 'track');
+    const rFill = el('div', 'fill');
+    rFill.style.width = `${Math.round(((rel + 100) / 2))}%`;
+    rFill.style.background = rel >= 25 ? '#6d8a5b' : rel >= -20 ? '#8a8578' : '#c0554d';
+    rTrack.appendChild(rFill);
+    rRow.appendChild(rTrack);
+    rRow.appendChild(el('span', 'faction-val', `${rel}`));
+    body.appendChild(rRow);
+  }
   body.appendChild(el('h3', 'tab-sub', 'Tensi\u00f3n interna'));
   const tensionVal = Math.round(state.tension ?? 15);
   const tensionColor = tensionVal >= 70 ? '#c0554d' : tensionVal >= 45 ? '#b8863b' : '#6d8a5b';

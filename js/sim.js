@@ -1,7 +1,7 @@
 import { state, addLog, roomType, isNight, helpers, condLabel } from './state.js';
 import {
   HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS, RESOURCES,
-  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS, LEGADO_EVENTS, CONFLICTO_EVENTS,
+  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS, LEGADO_EVENTS, CONFLICTO_EVENTS, DIPLO_EVENTS,
 } from './data.js';
 
 Object.assign(state, helpers);
@@ -690,6 +690,40 @@ function tickConflicto(dtH) {
   }
 }
 
+function tickDiplomacia(dtH) {
+  if (state.modal) return;
+  if (!state.diplo) return;
+  if (state.diploTimer == null) state.diploTimer = 120 + Math.random() * 48;
+  state.diploTimer -= dtH;
+  if (state.diploTimer > 0) return;
+  const radio = state.rooms.radio;
+  if (!radio || radio.broken) {
+    state.diploTimer = 96 + Math.random() * 48;
+    return;
+  }
+  const d = state.diplo;
+  let ev = null;
+  if (d.step === 0) {
+    if (state.day >= 10) ev = DIPLO_EVENTS.find(e => e.id === 'diplo_contacto');
+  } else if (d.represalia_pendiente) {
+    ev = DIPLO_EVENTS.find(e => e.id === 'diplo_represalia');
+  } else if (d.conocido && !d.alianza && d.relacion >= 60) {
+    ev = DIPLO_EVENTS.find(e => e.id === 'diplo_alianza');
+  } else if (d.conocido && d.relacion <= -25) {
+    ev = DIPLO_EVENTS.find(e => e.id === 'diplo_hostil');
+  } else if (d.conocido && d.relacion >= 15) {
+    ev = DIPLO_EVENTS.find(e => e.id === 'diplo_caravana');
+  } else if (d.conocido) {
+    ev = DIPLO_EVENTS.find(e => e.id === 'diplo_ayuda');
+  }
+  if (ev) {
+    state.diploTimer = d.represalia_pendiente ? 48 + Math.random() * 24 : 96 + Math.random() * 48;
+    triggerEvent(ev);
+  } else {
+    state.diploTimer = 48 + Math.random() * 24;
+  }
+}
+
 function tickEvents(dtH) {
   if (state.modal) return;
   state.nextEventIn -= dtH;
@@ -838,6 +872,7 @@ export function update(dt) {
   tickLegado(dtH);
   tickTension(dtH);
   tickConflicto(dtH);
+  tickDiplomacia(dtH);
   state.stats.daysSurvived = state.day;
   if (state.survivors.every(s => s.dead)) {
     state.gameOver = true;

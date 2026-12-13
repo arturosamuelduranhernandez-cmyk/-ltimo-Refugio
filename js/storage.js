@@ -31,6 +31,8 @@ export function saveGame() {
       tension: state.tension ?? 15,
       conflicto: state.conflicto || { step: 0, flags: {} },
       conflictoTimer: state.conflictoTimer ?? null,
+      diplo: state.diplo || null,
+      diploTimer: state.diploTimer ?? null,
       camino: state.camino || {},
       lastEncounters: state.lastEncounters || {},
     };
@@ -80,6 +82,8 @@ export function loadGame() {
       tension: data.tension ?? 15,
       conflicto: data.conflicto || { step: 0, flags: {} },
       conflictoTimer: data.conflictoTimer ?? null,
+      diplo: data.diplo || state.diplo || null,
+      diploTimer: data.diploTimer ?? null,
       camino: data.camino || state.camino || {},
       lastEncounters: data.lastEncounters || {},
     });

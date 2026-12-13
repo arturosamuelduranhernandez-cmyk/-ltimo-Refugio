@@ -71,6 +71,12 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - Termina en **La encrucijada**: reprimir todo movimiento, aliarte con el grupo dominante o sostener el equilibrio entre todos. Cada camino alimenta el Camino del Refugio.
 - Encarcelar y ejecutar ya mueve la tensión; el Estado de emergencia y la reducción de raciones también.
 
+### Diplomacia por radio
+- Con la Estación de Radio emitiendo, a partir del día 10 llega el primer contacto con otro refugio (con nombre propio, aleatorio en cada partida). El tono de esa primera respuesta define la relación: abierta, cautelosa o amenazante.
+- El estado de la relación (barra en Gobierno) decide qué llega por el canal: **caravanas comerciales** (tela y chatarra por comida y agua; como aliados, con regalo incluido), **peticiones de ayuda**, **emisarios hostiles que exigen tributo**, **represalias armadas** de noche y la **propuesta de alianza formal** (aviso de peligros, trueques preferentes y refugio mutuo).
+- Traicionar una caravana da botín inmediato pero deja marca permanente: la relación se hunde, el otro refugio "recuerda la traición" y tarde o temprano llega la represalia. Con Puerta nivel 2 o armas en la armería se puede resistir con pérdidas menores.
+- El contacto del arco La Verdad de la Superficie abre el canal diplomático directamente.
+
 ### Correccional
 - Sala construible y mejorable: nivel 1 con 2 celdas, nivel 2 con 4 y nivel 3 con 6.
 - En la pestaña **Gobierno** puedes encarcelar a cualquier morador y decidir su régimen: celda común, trabajos forzados (producen chatarra y madera), aislamiento total o reeducación (lo libera en 3 días con la moral recuperada).
@@ -116,6 +122,7 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 - [x] Primer arco narrativo: El Legado del Anterior Administrador
 - [x] Fase 2 del Legado: órdenes borradas, facción implicada, chantaje y el anterior Administrador vivo
 - [x] Arco 3 El Conflicto Interno: tensión interna, huelga, sabotaje, líder carismático y golpes de facción
+- [x] Diplomacia por radio: otro refugio con relación, comercio, ayuda, tributos, represalias y alianza
 - [x] Segundo arco narrativo: La Verdad de la Superficie
 - [x] Registro del Camino del Refugio (supervivencia, renacimiento, autoridad, aislamiento, expansión)
 - [ ] Radio: propaganda, comercio y diplomacia con otros refugios
