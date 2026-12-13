@@ -59,6 +59,11 @@ export const helpers = {
   factionShift(id, delta) {
     state.factions[id] = Math.min(100, Math.max(0, (state.factions[id] || 50) + delta));
   },
+
+  caminoShift(clave, delta) {
+    if (!state.camino) state.camino = {};
+    state.camino[clave] = Math.max(0, (state.camino[clave] || 0) + delta);
+  },
   avgFaction() {
     const vals = Object.values(state.factions);
     return vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -206,6 +211,9 @@ export function reset() {
   state.lastArrivalId = null;
   state.arc = { step: 0, flags: {} };
   state.arcTimer = 72 + Math.random() * 48;
+  state.arc2 = { step: 0, flags: {} };
+  state.arc2Timer = 240 + Math.random() * 48;
+  state.camino = { supervivencia: 0, renacimiento: 0, autoridad: 0, aislamiento: 0, expansion: 0 };
   state.gameOver = false;
   state.stats = { daysSurvived: 1, survivorsLost: 0, expeditionsDone: 0 };
   state.armory = { arma: [0, 0, 0], armadura: [0, 0, 0] };

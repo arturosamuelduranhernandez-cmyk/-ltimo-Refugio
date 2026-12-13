@@ -47,6 +47,17 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 ### Taller (visibilidad de recetas)
 - Cuando a una receta le faltan materiales, el Taller ahora muestra exactamente qué falta ("Falta: 2× Caléndula...") y dónde conseguirlo (Bosque: caléndula, saúco y miel; Ciudad: tela). El botón se deshabilita como "Faltan materiales".
 
+### La Verdad de la Superficie (segundo arco)
+- Arco de revelaciones progresivas que empieza alrededor del día 20 si ya has hecho varias expediciones: las mediciones del yermo no cuadran con los archivos del refugio.
+- Sigue con el humo doméstico en el horizonte este, la voz de otro refugio que funciona (la Radio lo adelanta; sin ella, los equipos viejos la captan igual) y termina en la gran decisión: sellar la superficie para siempre, expandirse hacia el este o montar una expedición armada.
+- Si eliges expandirte, la avanzada encuentra algo bajo los campos que no aparece en ningún mapa del Colapso, y decides si contarlo al refugio o sellar el informe.
+- Cada decisión mueve moral, facciones y el rumbo del refugio.
+
+### El Camino del Refugio
+- Nuevo panel en Gobierno: un registro persistente de hacia dónde se inclina tu gobierno según tus decisiones en los arcos (Supervivencia pura, Renacimiento, Autoritarismo, Aislacionismo y Expansión).
+- Las decisiones de "El Legado del Anterior Administrador" y de "La Verdad de la Superficie" ya alimentan el registro; futuros eventos y decretos lo harán también.
+- El rumbo dominante cambiará el tono, los eventos disponibles y el tipo de problemas del refugio en próximas actualizaciones.
+
 ### Correccional
 - Sala construible y mejorable: nivel 1 con 2 celdas, nivel 2 con 4 y nivel 3 con 6.
 - En la pestaña **Gobierno** puedes encarcelar a cualquier morador y decidir su régimen: celda común, trabajos forzados (producen chatarra y madera), aislamiento total o reeducación (lo libera en 3 días con la moral recuperada).
@@ -90,6 +101,8 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 
 - [x] Correccional operativo: encarcelar/juzgar moradores
 - [x] Primer arco narrativo: El Legado del Anterior Administrador
+- [x] Segundo arco narrativo: La Verdad de la Superficie
+- [x] Registro del Camino del Refugio (supervivencia, renacimiento, autoridad, aislamiento, expansión)
 - [ ] Radio: propaganda, comercio y diplomacia con otros refugios
 - [x] Armas y armaduras para expediciones (Sala de Armas y Armaduras)
 - [ ] Pandemias y cuarentenas

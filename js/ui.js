@@ -431,6 +431,35 @@ function renderGobierno(body) {
       }
     }
   }
+  body.appendChild(el('h3', 'tab-sub', 'El Camino del Refugio'));
+  body.appendChild(el('div', 'tab-note', 'Cada decisión importante inclina el rumbo del refugio. No hay camino correcto: solo consecuencias.'));
+  const CAMINO_LABELS = [
+    ['supervivencia', 'Supervivencia pura'],
+    ['renacimiento', 'Renacimiento'],
+    ['autoridad', 'Autoritarismo'],
+    ['aislamiento', 'Aislacionismo'],
+    ['expansion', 'Expansión'],
+  ];
+  const caminoVals = CAMINO_LABELS.map(([k, lbl]) => [lbl, (state.camino && state.camino[k]) || 0]);
+  const maxCamino = Math.max(...caminoVals.map(v => v[1]));
+  for (const [lbl, val] of caminoVals) {
+    const row = el('div', 'faction-row');
+    row.append(el('span', 'faction-name', lbl));
+    const track = el('div', 'track');
+    const fill = el('div', 'fill');
+    fill.style.width = `${maxCamino ? Math.round((val / maxCamino) * 100) : 0}%`;
+    fill.style.background = '#8a8578';
+    track.appendChild(fill);
+    row.appendChild(track);
+    row.appendChild(el('span', 'faction-val', `${val}`));
+    body.appendChild(row);
+  }
+  const lider = caminoVals.slice().sort((a, b) => b[1] - a[1])[0];
+  if (lider && lider[1] > 0) {
+    body.appendChild(el('div', 'tab-note', `Rumbo actual: ${lider[0]} (${lider[1]} decisiones).`));
+  } else {
+    body.appendChild(el('div', 'tab-note', 'De momento el refugio navega sin rumbo claro.'));
+  }
   body.appendChild(el('h3', 'tab-sub', 'Facciones internas'));
   for (const f of FACTIONS) {
     const val = Math.round(state.factions[f.id] || 50);
@@ -654,7 +683,7 @@ function renderModal() {
     btn.dataset.modal = 'close';
     box.appendChild(btn);
   } else {
-    box.appendChild(el('div', 'modal-kicker', m.ev.arc ? 'Historia · El Legado del Anterior Administrador' : 'Refugio · Decisiones del Administrador'));
+    box.appendChild(el('div', 'modal-kicker', m.ev.arc ? `Historia · ${m.ev.arcTitle || 'El Legado del Anterior Administrador'}` : 'Refugio · Decisiones del Administrador'));
     box.appendChild(el('h2', null, `${m.ev.icon} ${m.ev.title}`));
     box.appendChild(el('p', 'modal-text', m.ev.text));
     if (m.stage === 'choice') {

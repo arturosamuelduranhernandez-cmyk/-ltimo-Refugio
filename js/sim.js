@@ -1,7 +1,7 @@
 import { state, addLog, roomType, isNight, helpers, condLabel } from './state.js';
 import {
   HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS, RESOURCES,
-  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS,
+  ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS,
 } from './data.js';
 
 Object.assign(state, helpers);
@@ -627,6 +627,22 @@ function tickArc(dtH) {
   }
 }
 
+function tickArc2(dtH) {
+  if (state.modal) return;
+  const arc = state.arc2;
+  if (!arc || arc.step >= 99 || arc.step < 0) return;
+  if (state.arc2Timer == null) state.arc2Timer = 240 + Math.random() * 48;
+  state.arc2Timer -= dtH;
+  if (state.arc2Timer > 0) return;
+  const ev = SUPERFICIE_EVENTS.find(e => e.condition(state));
+  if (ev) {
+    state.arc2Timer = 72 + Math.random() * 48;
+    triggerEvent(ev);
+  } else {
+    state.arc2Timer = 24 + Math.random() * 12;
+  }
+}
+
 function tickEvents(dtH) {
   if (state.modal) return;
   state.nextEventIn -= dtH;
@@ -771,6 +787,7 @@ export function update(dt) {
   tickRadio(dtH);
   tickArrivals(dtH);
   tickArc(dtH);
+  tickArc2(dtH);
   state.stats.daysSurvived = state.day;
   if (state.survivors.every(s => s.dead)) {
     state.gameOver = true;

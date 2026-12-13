@@ -24,6 +24,9 @@ export function saveGame() {
       armory: state.armory || { arma: [0, 0, 0], armadura: [0, 0, 0] },
       arc: state.arc || { step: 0, flags: {} },
       arcTimer: state.arcTimer ?? null,
+      arc2: state.arc2 || { step: 0, flags: {} },
+      arc2Timer: state.arc2Timer ?? null,
+      camino: state.camino || {},
       lastEncounters: state.lastEncounters || {},
     };
     localStorage.setItem(KEY, JSON.stringify(data));
@@ -65,6 +68,9 @@ export function loadGame() {
       armory: data.armory || { arma: [0, 0, 0], armadura: [0, 0, 0] },
       arc: data.arc || { step: 0, flags: {} },
       arcTimer: data.arcTimer ?? null,
+      arc2: data.arc2 || { step: 0, flags: {} },
+      arc2Timer: data.arc2Timer ?? null,
+      camino: data.camino || state.camino || {},
       lastEncounters: data.lastEncounters || {},
     });
     state.modal = null;
