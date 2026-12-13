@@ -185,9 +185,7 @@ export function initUI(canvas) {
 
   const btnPause = document.getElementById('btn-pause');
   btnPause.addEventListener('click', () => {
-    state.paused = !state.paused;
-    btnPause.textContent = state.paused ? '▶' : '⏸';
-    btnPause.classList.toggle('active', state.paused);
+    window.dispatchEvent(new CustomEvent('ur-pausa'));
   });
   document.getElementById('btn-speed1').addEventListener('click', () => setSpeed(1));
   document.getElementById('btn-speed3').addEventListener('click', () => setSpeed(3));
@@ -213,7 +211,7 @@ export function initUI(canvas) {
   });
 }
 
-function forceRebuildCards() {
+export function forceRebuildCards() {
   lastRoster = '';
   refreshUI();
 }
@@ -335,7 +333,7 @@ function refreshCards() {
   }
 }
 
-function renderTab() {
+export function renderTab() {
   const body = document.getElementById('tab-body');
   body.innerHTML = '';
   if (activeTab === 'refugio') renderRefugio(body);
@@ -833,6 +831,15 @@ export function refreshUI() {
     buildCards();
   }
   document.getElementById('clock').textContent = clockText();
+  const banner = document.getElementById('crisis-banner');
+  if (banner) {
+    const sinComida = (state.resources.comida || 0) <= 0;
+    const sinAgua = (state.resources.agua || 0) <= 0;
+    const vivo = state.survivors.some(s => !s.dead);
+    const crisis = !state.gameOver && vivo && (sinComida || sinAgua);
+    banner.classList.toggle('hidden', !crisis);
+    if (crisis) banner.textContent = sinComida && sinAgua ? '\u26a0 CRISIS: SIN COMIDA Y SIN AGUA' : sinComida ? '\u26a0 CRISIS: SIN COMIDA' : '\u26a0 CRISIS: SIN AGUA';
+  }
   for (const r of RESOURCES) {
     const node = document.getElementById(`res-${r.id}`);
     if (node) node.textContent = Math.floor(state.resources[r.id] || 0);

@@ -95,6 +95,16 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - La interfaz principal solo muestra lo esencial: comida, agua y electricidad.
 - Economía exigente: la producción de las salas es justa y el consumo de comida y agua es alto; el generador quema combustible cada día. Los 4 moradores iniciales empiezan ya asignados a sus puestos (invernadero, generador, potabilizadora y viviendas).
 
+### Crisis de hambruna y sed extrema
+- Cuando la comida o el agua caen a cero, el refugio entra en **crisis**: un aviso rojo parpadeante en la cabecera y, en horas (no días), un evento de decisión obligatoria.
+- **Hambruna**: activar raciones mínimas, moler las semillas del invernadero o aguantar. **Sed extrema**: destilar agua quemando combustible, beber del depósito sucio (con riesgo de intoxicación) o aguantar. Ignorar la crisis tiene precio: moral por los suelos y tensión creciente.
+- La crisis se repite cada día mientras dure la escasez; nadie muere ya en silencio.
+
+### Menú principal y pausa
+- Al abrir el juego aparece el **menú principal** de la consola del Administrador: Crear partida, Cargar partida (si hay guardado), Opciones y Salir.
+- El botón de pausa (o la tecla Esc) abre el **menú de pausa**: Reanudar partida, Opciones y Salir al menú principal (con autoguardado).
+- **Opciones** (desde cualquier menú): efecto de pantalla CRT sí/no y consejos de ayuda sí/no, guardados en el navegador.
+
 ### Otros
 - Ciclo día/noche: de 22:00 a 6:00 todos duermen; la superficie es hostil de noche.
 - Diario del refugio con la crónica de tus días.

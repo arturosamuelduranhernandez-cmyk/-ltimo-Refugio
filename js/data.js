@@ -529,9 +529,32 @@ export const INTERNAL_EVENTS = [
       { label: 'Castigo p\u00fablico', fx: st => { st.moralAll(-6); st.factionShift('custodios', 4); const s = st.randomHealthySurvivor(); if (s) s.moral = Math.max(0, s.moral - 15); return 'Raciones suspendidas y turnos extra. Justicia r\u00e1pida, resentimiento lento.'; } },
       { label: 'Perdonarlo con una advertencia', fx: st => { st.moralAll(3); st.factionShift('renacentistas', 4); st.factionShift('custodios', -5); return 'Perd\u00f3n y advertencia. Los duros fruncen el ce\u00f1o, pero el comedor respira m\u00e1s tranquilo.'; } },
     ],
-  },,
-];
+  },
 
+  {
+    id: 'hambruna', title: 'Hambruna', icon: '\ud83c\udf62',
+    text: 'Los est\u00f3magos rugen en el comedor y las despensas est\u00e1n a la vista: vac\u00edas. La gente te mira al pasar, y en la mirada hay una pregunta que ya no es discreta. Sin comida, el refugio empieza a comerse a s\u00ed mismo.',
+    condition: st => st.resources.comida <= 0,
+    apply: st => { st.moralAll(-1); },
+    options: [
+      { label: 'Activar raciones m\u00ednimas ya', fx: st => { st.decrees.raciones = true; st.moralAll(-3); st.tensionShift(2); return 'Raciones m\u00ednimas para todos, decretadas en voz alta para que nadie dude de qui\u00e9n decide qui\u00e9n come cu\u00e1nto. Funciona. Nadie lo agradece.'; } },
+      { label: 'Moler las semillas del invernadero', fx: st => { if ((st.resources.semillas || 0) <= 0) return 'No queda ni una semilla que moler. La opci\u00f3n era buena; el calendario, no.'; const sem = st.resources.semillas; st.resources.comida += sem * 2; st.resources.semillas = 0; return `Muelen ${sem} semillas y hacen una harina que sabe a futuro hipotecado. Hoy hay sopa.`; } },
+      { label: 'Aguantar: no hay nada que repartir', fx: st => { st.moralAll(-5); st.tensionShift(2); return 'La orden es aguantar. Alguien responde que el cuerpo no entiende de \u00f3rdenes, y por una vez, tiene raz\u00f3n.'; } },
+    ],
+  },
+  {
+    id: 'sed_extrema', title: 'Sed extrema', icon: '\ud83d\udca7',
+    text: 'Los grifos llevan horas escupiendo aire. Los labios agrietados son el nuevo uniforme del refugio, y los ni\u00f1os preguntan por el agua con esa voz peque\u00f1a que a uno le parte por dentro. Sin agua, el problema no es de moral: es de d\u00edas.',
+    condition: st => st.resources.agua <= 0,
+    apply: st => { st.moralAll(-1); },
+    options: [
+      { label: 'Destilar con las reservas de combustible', fx: st => { if ((st.resources.combustible || 0) < 5) return 'No hay combustible para el alambique. La sed se queda sola con vosotros.'; st.resources.combustible -= 5; st.resources.agua += 15; return 'Montan un alambique de emergencia y queman combustible como si sobrara. Sale agua con sabor a a\u00f1os mejores. Sale agua.'; } },
+      { label: 'Beber del dep\u00f3sito de lluvia sucio', fx: st => { st.resources.agua += 12; st.moralAll(-2); const s = st.randomHealthySurvivor(); if (s) st.addCondition(s, 'intoxicacion'); return 'El dep\u00f3sito de lluvia da lo que puede, y el est\u00f3mago de alguien paga la factura. Es agua. Casi.'; } },
+      { label: 'Aguantar la sed', fx: st => { st.moralAll(-5); st.tensionShift(2); return 'Aguantar. La palabra circula por los pasillos con un sordo rechinar de dientes.'; } },
+    ],
+
+  },
+];
 
 export const ARRIVAL_EVENTS = [
   {

@@ -34,6 +34,7 @@ export function saveGame() {
       diplo: state.diplo || null,
       diploTimer: state.diploTimer ?? null,
       epidemiaTimer: state.epidemiaTimer ?? null,
+      crisisTimer: state.crisisTimer ?? null,
       camino: state.camino || {},
       lastEncounters: state.lastEncounters || {},
     };
@@ -86,6 +87,7 @@ export function loadGame() {
       diplo: data.diplo || state.diplo || null,
       diploTimer: data.diploTimer ?? null,
       epidemiaTimer: data.epidemiaTimer ?? null,
+      crisisTimer: data.crisisTimer ?? null,
       camino: data.camino || state.camino || {},
       lastEncounters: data.lastEncounters || {},
     });

@@ -777,6 +777,25 @@ function tickEpidemia(dtH) {
   }
 }
 
+function tickCrisis(dtH) {
+  if (state.modal || state.gameOver) return;
+  const sinComida = state.resources.comida < 1;
+  const sinAgua = state.resources.agua < 1;
+  if (!sinComida && !sinAgua) {
+    state.crisisTimer = 6;
+    return;
+  }
+  if (state.crisisTimer == null) state.crisisTimer = 4 + Math.random() * 4;
+  state.crisisTimer -= dtH;
+  if (state.crisisTimer > 0) return;
+  state.crisisTimer = 20 + Math.random() * 8;
+  const ev = INTERNAL_EVENTS.find(e => e.id === (sinComida ? 'hambruna' : 'sed_extrema'));
+  if (!ev) return;
+  state.lastEventId = ev.id;
+  addLog(sinComida ? 'CRISIS: los almacenes de comida están vacíos.' : 'CRISIS: no queda agua potable en el refugio.');
+  triggerEvent(ev);
+}
+
 function tickEvents(dtH) {
   if (state.modal) return;
   state.nextEventIn -= dtH;
@@ -928,6 +947,7 @@ export function update(dt) {
   tickDiplomacia(dtH);
   tickContagio(dtH);
   tickEpidemia(dtH);
+  tickCrisis(dtH);
   state.stats.daysSurvived = state.day;
   if (state.survivors.every(s => s.dead)) {
     state.gameOver = true;

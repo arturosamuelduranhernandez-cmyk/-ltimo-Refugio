@@ -23,6 +23,8 @@
     </div>
   </header>
 
+  <div id="crisis-banner" class="hidden"></div>
+
   <main id="main">
     <aside id="panel"></aside>
 
@@ -38,6 +40,46 @@
   </main>
 
   <div id="modal" class="hidden"></div>
+
+  <div id="menu-principal">
+    <div class="menu-caja">
+      <div class="menu-marca">
+        <div class="menu-sello">REGISTRO 87-C · SELLADO</div>
+        <h1>ÚLTIMO<br/>REFUGIO</h1>
+        <p class="menu-sub">Consola del Administrador · Terminal 1</p>
+      </div>
+      <div id="menu-botones">
+        <button id="m-crear" class="menu-btn">▸ Crear partida</button>
+        <button id="m-cargar" class="menu-btn">▸ Cargar partida</button>
+        <button id="m-opciones" class="menu-btn">▸ Opciones</button>
+        <button id="m-salir" class="menu-btn">▸ Salir</button>
+      </div>
+      <div id="menu-salida" class="hidden">
+        <p class="menu-nota">El refugio seguirá ahí, esperando. Puedes cerrar esta pestaña cuando quieras: tu partida guardada aguardará en este navegador.</p>
+        <button id="m-volver" class="menu-btn">▸ Volver al menú</button>
+      </div>
+      <p class="menu-pie">87 años después del fin del mundo, alguien tiene que tomar las decisiones.</p>
+    </div>
+  </div>
+
+  <div id="menu-pausa" class="hidden">
+    <div class="menu-caja">
+      <h2 class="menu-titulo">— PAUSA —</h2>
+      <button id="p-reanudar" class="menu-btn">▸ Reanudar partida</button>
+      <button id="p-opciones" class="menu-btn">▸ Opciones</button>
+      <button id="p-menu" class="menu-btn">▸ Salir al menú principal</button>
+      <p class="menu-pie">El refugio retiene la respiración mientras decides.</p>
+    </div>
+  </div>
+
+  <div id="panel-opciones" class="hidden">
+    <div class="menu-caja">
+      <h2 class="menu-titulo">— OPCIONES —</h2>
+      <button id="o-crt" class="menu-btn">▸ Efecto de pantalla CRT: SÍ</button>
+      <button id="o-consejos" class="menu-btn">▸ Consejos de ayuda: SÍ</button>
+      <button id="o-volver" class="menu-btn">▸ Volver</button>
+    </div>
+  </div>
 
   <script type="module" src="js/main.js"></script>
 </body>
