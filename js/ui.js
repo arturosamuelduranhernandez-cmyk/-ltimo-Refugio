@@ -1,6 +1,6 @@
 import { state, roomType, condLabel } from './state.js';
 import {
-  sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear,
+  sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear, roomWorkers,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
   imprisonSurvivor, setRegimeById, releaseSurvivor, executeSurvivor,
   quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf, plantarSemillas,
@@ -21,6 +21,7 @@ const barDefs = [
 
 const TABS = [
   { id: 'refugio', name: '🏠 Refugio' },
+  { id: 'moradores', name: '👥 Moradores' },
   { id: 'gobierno', name: '🏛️ Gobierno' },
   { id: 'taller', name: '🔨 Taller' },
   { id: 'yermo', name: '🧭 Yermo' },
@@ -384,6 +385,7 @@ export function renderTab() {
   const body = document.getElementById('tab-body');
   body.innerHTML = '';
   if (activeTab === 'refugio') renderRefugio(body);
+  else if (activeTab === 'moradores') renderMoradores(body);
   else if (activeTab === 'gobierno') renderGobierno(body);
   else if (activeTab === 'taller') renderTaller(body);
   else if (activeTab === 'yermo') renderYermo(body);
@@ -496,6 +498,82 @@ function renderRefugio(body) {
       btn.dataset.id = def.id;
       box.appendChild(btn);
       body.appendChild(box);
+    }
+  }
+}
+
+function renderMoradores(body) {
+  const vivos = state.survivors.filter(s => !s.dead);
+  body.appendChild(el('div', 'tab-note', 'Asigna cada morador a una sala: m\u00e1s personas en una sala aceleran su producci\u00f3n. Por la noche (22:00 a 6:00) no se pueden hacer asignaciones.'));
+
+  const asig = vivos.filter(s => !s.prisoner);
+  for (const s of asig) {
+    const box = el('div', 'room-row');
+    const head = el('div', 'room-head');
+    head.appendChild(el('span', null, s.name));
+    const skill = SKILLS[s.skill];
+    head.appendChild(el('span', 'room-level', skill ? skill.name : ''));
+    box.appendChild(head);
+
+    const chips = el('div', 'room-detail');
+    const tarea = s.task ? roomType(s.task.roomId) : null;
+    let tareaTxt = 'Sin asignar';
+    if (s.exp) tareaTxt = 'En expedici\u00f3n por el yermo';
+    else if (s.cuarentena) tareaTxt = 'En cuarentena (Sanidad)';
+    else if (s.task && tarea) tareaTxt = `${tarea.icon} ${tarea.name}`;
+    else if (s.task) tareaTxt = s.task.type;
+    chips.appendChild(document.createTextNode(`Cargo: ${s.role} · Tarea actual: ${tareaTxt}`));
+    if (s.conditions.length) {
+      chips.appendChild(document.createTextNode(' · '));
+      s.conditions.forEach((c, i) => {
+        if (i) chips.appendChild(document.createTextNode(', '));
+        const csrc = condIconSrc(c.id);
+        if (csrc) chips.appendChild(iconImg(csrc, 'icon-img cond-img'));
+        chips.appendChild(document.createTextNode(condLabel(c.id)));
+      });
+    }
+    box.appendChild(chips);
+
+    if (!s.exp && !s.cuarentena) {
+      const sel = document.createElement('select');
+      sel.dataset.morador = String(s.id);
+      const salas = Object.values(state.rooms).filter(r => {
+        const def = roomType(r.id);
+        return def && def.job;
+      });
+      for (const r of salas) {
+        const def = roomType(r.id);
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        const n = def.job === 'trabajar' ? roomWorkers(r.id).length : null;
+        opt.textContent = `${def.icon} ${def.name}${n != null ? ` (${n} trabajando)` : ''}`;
+        if (s.task && s.task.roomId === r.id && s.task.type === def.job) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      if (!salas.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No hay salas asignables';
+        sel.appendChild(opt);
+        sel.disabled = true;
+      }
+      sel.addEventListener('change', () => {
+        if (sel.value) {
+          const target = state.survivors.find(x => x.id === s.id);
+          if (target) assignToRoom(target, sel.value);
+          renderTab();
+        }
+      });
+      box.appendChild(sel);
+    }
+    body.appendChild(box);
+  }
+
+  const presos = vivos.filter(s => s.prisoner);
+  if (presos.length) {
+    body.appendChild(el('h3', 'tab-sub', 'Encerrados en el Correccional'));
+    for (const s of presos) {
+      body.appendChild(el('div', 'room-row', `${s.name} — ${REGIME_LABELS[s.prisoner.regime] || s.prisoner.regime} (gestionados en Gobierno)`));
     }
   }
 }

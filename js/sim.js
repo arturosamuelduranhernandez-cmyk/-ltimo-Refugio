@@ -83,10 +83,14 @@ export function energyBalance() {
 function tickEnergy(dtH) {
   const { supply, demand, fuelUse } = energyBalance();
   const gen = state.rooms.generador;
+  const colchon = Math.max(24, demand);
+  let eff = 1;
+  if (state.resources.energia >= colchon * 2) eff = 0.2;
+  else if (state.resources.energia >= colchon) eff = 0.5;
   if (gen && !gen.broken && fuelUse > 0) {
-    const used = Math.min(state.resources.combustible, fuelUse * (dtH / 24));
+    const used = Math.min(state.resources.combustible, fuelUse * eff * (dtH / 24));
     state.resources.combustible -= used;
-    state.resources.energia = clamp(state.resources.energia + (supply * dtH) / 24, 0, 200);
+    state.resources.energia = clamp(state.resources.energia + (supply * eff * dtH) / 24, 0, 200);
   }
   const drain = (demand * dtH) / 24;
   if (state.resources.energia >= drain) {
@@ -112,7 +116,7 @@ function roomOutput(room, poweredFactor, dtH) {
         out[res] = 0;
         continue;
       }
-      amount *= Math.min(2, 0.5 + 0.5 * workerPower);
+      amount *= Math.min(3, 0.5 + 0.6 * workerPower);
       if (def.powered) amount *= poweredFactor;
       if (room.dirty) amount *= 0.5;
       amount *= prodMultiplier();
@@ -151,7 +155,7 @@ function tickRooms(dtH, poweredFactor) {
     }
     if (room.crop > 0 && def.cropYield) {
       const workerPower = roomWorkers(room.id).map(w => workerFactor(w, room.id)).reduce((a, b) => a + b, 0);
-      room.crop -= dtH * Math.min(2, Math.max(0.4, workerPower));
+      room.crop -= dtH * Math.min(3, Math.max(0.4, workerPower));
       if (room.crop <= 0) {
         room.crop = 0;
         const cosecha = def.cropYield[room.level - 1];
