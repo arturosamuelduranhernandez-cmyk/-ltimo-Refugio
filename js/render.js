@@ -1,4 +1,4 @@
-import { state, roomType } from './state.js';
+import { state, roomTypeOf } from './state.js';
 import { roomWorkers } from './sim.js';
 import { artFor } from './art.js';
 
@@ -109,10 +109,10 @@ function drawShelter(ctx) {
     const rect = slotRect(i);
     if (i < rooms.length) {
       const room = rooms[i];
-      const def = roomType(room.id);
+      const def = roomTypeOf(room);
       ctx.fillStyle = room.broken ? '#241413' : '#242019';
       ctx.fillRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
-      const art = artFor(room.id, room.level);
+      const art = artFor(room.type || room.id, room.level);
       if (art) {
         ctx.save();
         ctx.beginPath();

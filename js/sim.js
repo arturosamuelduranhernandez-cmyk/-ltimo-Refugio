@@ -1,4 +1,4 @@
-import { state, addLog, roomType, isNight, helpers, condLabel } from './state.js';
+import { state, addLog, roomType, roomTypeOf, isNight, helpers, condLabel } from './state.js';
 import {
   HOURS_PER_SECOND, DECREES, CONDITIONS, RECIPES, GEAR, ZONES, ENCOUNTERS, INTERNAL_EVENTS, SKILLS, RESOURCES,
   ARRIVAL_EVENTS, ARRIVAL_POOLS, ARC_EVENTS, SUPERFICIE_EVENTS, LEGADO_EVENTS, CONFLICTO_EVENTS, DIPLO_EVENTS, PANDEMIC_EVENTS,
@@ -7,6 +7,21 @@ import {
 Object.assign(state, helpers);
 
 const EAT_RATE = 4.6 / 24;
+const FOOD_POOL = ['comida', 'huevos', 'leche', 'carne', 'pescado'];
+
+export function edibleTotal() {
+  return FOOD_POOL.reduce((a, r) => a + (state.resources[r] || 0), 0);
+}
+
+function consumeFood(amount) {
+  for (const r of FOOD_POOL) {
+    if (amount <= 0) break;
+    const have = state.resources[r] || 0;
+    const take = Math.min(have, amount);
+    state.resources[r] = have - take;
+    amount -= take;
+  }
+}
 const DRINK_RATE = 5.2 / 24;
 const HUNGER_RATE = 100 / 40;
 const THIRST_RATE = 100 / 30;
@@ -40,7 +55,8 @@ function conditionEff(s) {
 function workerFactor(s, roomId) {
   let f = 1;
   const skill = SKILLS[s.skill];
-  if (skill && skill.rooms.includes(roomId)) f *= 1.5;
+  const baseId = String(roomId).replace(/_\d+$/, '');
+  if (skill && skill.rooms.includes(baseId)) f *= 1.5;
   const hijos = state.children || [];
   if ((s.embarazo && s.embarazo.fatherId === s.id) || hijos.some(c => c.fatherId === s.id && c.stage === 'bebe')) f *= 1.25;
   if (hijos.some(c => c.motherId === s.id && c.stage === 'nino')) f *= 0.5;
@@ -76,7 +92,7 @@ export function energyBalance() {
   }
   let demand = 0;
   for (const room of Object.values(state.rooms)) {
-    const def = roomType(room.id);
+    const def = roomTypeOf(room);
     if (def && def.energiaUse) demand += def.energiaUse * room.level;
   }
   demand *= decreeValue('energiaMul', 1);
@@ -105,7 +121,7 @@ function tickEnergy(dtH) {
 }
 
 function roomOutput(room, poweredFactor, dtH) {
-  const def = roomType(room.id);
+  const def = roomTypeOf(room);
   if (!def || !def.produces || room.broken) return {};
   const out = {};
   const lvl = room.level - 1;
@@ -140,13 +156,17 @@ function roomOutput(room, poweredFactor, dtH) {
     for (const [res, use] of Object.entries(spent)) state.resources[res] -= use;
     for (const k of Object.keys(out)) out[k] *= factor;
   }
+  if (def.stockRes && room.stock > 0) {
+    for (const k of Object.keys(out)) out[k] *= 1.5;
+  }
   return out;
 }
 
 function tickRooms(dtH, poweredFactor) {
   for (const room of Object.values(state.rooms)) {
-    const def = roomType(room.id);
+    const def = roomTypeOf(room);
     if (!def) continue;
+    if (room.stock > 0) room.stock = Math.max(0, room.stock - dtH / 24);
     const out = roomOutput(room, poweredFactor, dtH);
     for (const [res, amount] of Object.entries(out)) {
       state.resources[res] = (state.resources[res] || 0) + amount;
@@ -172,7 +192,7 @@ function tickRooms(dtH, poweredFactor) {
 function moralBonus() {
   let bonus = 0;
   for (const room of Object.values(state.rooms)) {
-    const def = roomType(room.id);
+    const def = roomTypeOf(room);
     if (def && def.moralBonus) bonus += def.moralBonus[room.level - 1];
   }
   return bonus;
@@ -180,8 +200,8 @@ function moralBonus() {
 
 function tickSurvivorNeeds(s, dtH) {
   const comidaMul = decreeValue('comidaMul', 1);
-  if (s.hambre > 20 && state.resources.comida > 0) {
-    state.resources.comida = Math.max(0, state.resources.comida - EAT_RATE * comidaMul * dtH);
+  if (s.hambre > 20 && edibleTotal() > 0) {
+    consumeFood(EAT_RATE * comidaMul * dtH);
     s.hambre = clamp(s.hambre - (200 / 24) * dtH, 0, 100);
   }
   if (s.sed > 20 && state.resources.agua > 0) {
@@ -262,7 +282,9 @@ function medicMorningCheck() {
   for (const s of state.survivors) {
     if (s.dead || !s.conditions.length) continue;
     const cond = s.conditions.find(c => CONDITIONS[c.id] && CONDITIONS[c.id].treat);
-    if (cond && state.resources[CONDITIONS[cond.id].treat] > 0) {
+    if (!cond) continue;
+    const meds = [].concat(CONDITIONS[cond.id].treat);
+    if (meds.some(m => (state.resources[m] || 0) > 0)) {
       treatCondition(s, cond.id, medic);
       return;
     }
@@ -274,8 +296,9 @@ export function treatCondition(s, condId, byWhom) {
   if (!cond) return;
   const def = CONDITIONS[condId];
   if (!def || !def.treat) return;
-  if ((state.resources[def.treat] || 0) <= 0) return;
-  state.resources[def.treat] -= 1;
+  const med = [].concat(def.treat).find(m => (state.resources[m] || 0) > 0);
+  if (!med) return;
+  state.resources[med] -= 1;
   s.conditions = s.conditions.filter(c => c.id !== condId);
   addLog(`${byWhom ? byWhom.name : 'El botiquín'} ha tratado a ${s.name}: ${def.name}.`);
 }
@@ -311,14 +334,14 @@ export function repairRoom(roomId) {
   const cost = repairCostOf(room);
   for (const [res, amount] of Object.entries(cost)) {
     if ((state.resources[res] || 0) < amount) {
-      addLog(`Faltan materiales para reparar ${roomType(roomId).name}: ${Object.entries(cost).map(([r, n]) => `${n} ${r}`).join(', ')}.`);
+      addLog(`Faltan materiales para reparar ${roomTypeOf(room).name}: ${Object.entries(cost).map(([r, n]) => `${n} ${r}`).join(', ')}.`);
       return;
     }
   }
   for (const [res, amount] of Object.entries(cost)) state.resources[res] -= amount;
   room.broken = false;
   room.dirty = false;
-  addLog(`${roomType(roomId).name} reparada y de nuevo operativa.`);
+  addLog(`${roomTypeOf(room).name} reparada y de nuevo operativa.`);
 }
 
 export function craftGear(gearId) {
@@ -347,7 +370,7 @@ export function craftGear(gearId) {
 }
 
 export function roomSlots(room) {
-  const def = room ? roomType(room.id) : null;
+  const def = room ? roomTypeOf(room) : null;
   if (!def || !def.job) return 0;
   if (def.job === 'descansar') return def.capacity ? def.capacity[room.level - 1] : 4;
   return def.slots ? def.slots[room.level - 1] : 2;
@@ -359,8 +382,12 @@ export function roomOccupants(roomId) {
 }
 
 export function housingCapacity() {
-  const v = state.rooms.viviendas;
-  return v ? roomType('viviendas').capacity[v.level - 1] : 4;
+  let cap = 0;
+  for (const room of Object.values(state.rooms)) {
+    const def = roomTypeOf(room);
+    if (def && def.id === 'viviendas') cap += def.capacity[room.level - 1];
+  }
+  return cap > 0 ? cap : 4;
 }
 
 export function housingUsed() {
@@ -376,8 +403,8 @@ const NOMBRES_BEBE = ['Luz', 'Mateo', 'Celia', 'Elio', 'Vera', 'Iker', 'Noa', 'D
 
 export function assignToRoom(s, roomId) {
   if (s.dead || s.exp || s.prisoner || s.cuarentena || isNight(state.time)) return;
-  const def = roomType(roomId);
   const room = state.rooms[roomId];
+  const def = roomTypeOf(room);
   if (!def || !room) return;
   if (!def.job) {
     addLog(`${def.name} no admite tareas asignables.`);
@@ -396,9 +423,13 @@ export function assignToRoom(s, roomId) {
   addLog(`${s.name} ${labels[def.job]} en ${def.name}.`);
 }
 
-export function buildRoom(roomId) {
-  const def = roomType(roomId);
-  if (!def || !def.buildable || state.rooms[roomId]) return;
+export function buildRoom(typeId) {
+  const def = roomType(typeId);
+  if (!def || !def.buildable) return;
+  if (Object.keys(state.rooms).length >= 15) {
+    addLog('No queda espacio libre en el refugio para más salas.');
+    return;
+  }
   for (const [res, amount] of Object.entries(def.buildCost)) {
     if ((state.resources[res] || 0) < amount) {
       addLog(`No hay materiales para construir ${def.name}.`);
@@ -408,13 +439,19 @@ export function buildRoom(roomId) {
   for (const [res, amount] of Object.entries(def.buildCost)) {
     state.resources[res] -= amount;
   }
-  state.rooms[roomId] = { id: roomId, level: 1, broken: false, dirty: false };
-  addLog(`Construido: ${def.name} (nivel 1).`);
+  let key = typeId;
+  let n = 2;
+  while (state.rooms[key]) {
+    key = `${typeId}_${n}`;
+    n++;
+  }
+  state.rooms[key] = { id: key, type: typeId, level: 1, broken: false, dirty: false };
+  addLog(`Construido: ${def.name} (nivel 1)${key !== typeId ? ', otra más' : ''}.`);
 }
 
 export function upgradeRoom(roomId) {
   const room = state.rooms[roomId];
-  const def = roomType(roomId);
+  const def = roomTypeOf(room);
   if (!room || !def || room.level >= 3) return;
   const cost = def.upgradeCost[room.level - 1];
   for (const [res, amount] of Object.entries(cost)) {
@@ -849,7 +886,7 @@ function tickEpidemia(dtH) {
 
 function tickCrisis(dtH) {
   if (state.modal || state.gameOver) return;
-  const sinComida = state.resources.comida < 1;
+  const sinComida = edibleTotal() < 1;
   const sinAgua = state.resources.agua < 1;
   if (!sinComida && !sinAgua) {
     state.crisisTimer = 6;
@@ -913,11 +950,11 @@ function tickConsequences(dtH) {
   const [factionId] = unhappy[Math.floor(Math.random() * unhappy.length)];
   const roll = Math.random();
   if (roll < 0.4) {
-    const targets = Object.values(state.rooms).filter(r => !r.broken && r.id !== 'puerta');
+    const targets = Object.values(state.rooms).filter(r => typeof r === 'object' && r.id && !r.broken && r.id !== 'puerta');
     if (targets.length) {
       const room = targets[Math.floor(Math.random() * targets.length)];
       room.broken = true;
-      addLog(`Sabotaje: ${roomType(room.id).name} ha quedado averiada. Hay huellas cerca de ${factionId}...`);
+      addLog(`Sabotaje: ${roomTypeOf(room).name} ha quedado averiada. Hay huellas cerca de ${factionId}...`);
     }
   } else if (roll < 0.7) {
     const candidates = state.survivors.filter(s => !s.dead && !s.exp);
@@ -988,8 +1025,9 @@ function darALuz(madre) {
 
 function restaurarTarea(s) {
   if (!s) return;
-  const def = s.defaultJob ? roomType(s.defaultJob) : null;
-  if (def && def.job && state.rooms[s.defaultJob]) s.task = { type: def.job, roomId: s.defaultJob };
+  const room = s.defaultJob ? state.rooms[s.defaultJob] : null;
+  const def = roomTypeOf(room);
+  if (def && def.job) s.task = { type: def.job, roomId: s.defaultJob };
   else s.task = { type: 'descansar', roomId: 'viviendas' };
 }
 
@@ -1043,8 +1081,8 @@ function tickFamilias(dtH) {
     else if (c.stage === 'adolescente' && c.days >= 240) crecerHijo(c);
   }
   const consumo = (state.children || []).reduce((a, c) => a + (c.stage === 'bebe' ? 0.5 : 1), 0);
-  if (consumo > 0 && state.resources.comida > 0) {
-    state.resources.comida = Math.max(0, state.resources.comida - consumo * (dtH / 24));
+  if (consumo > 0 && edibleTotal() > 0) {
+    consumeFood(consumo * (dtH / 24));
   }
 }
 
@@ -1064,7 +1102,7 @@ function tickSurvivor(s, dtH) {
     if (s.task.type !== 'dormir') s.task = { type: 'dormir', roomId: 'viviendas' };
   } else if (s.task.type === 'dormir' && state.time >= 6) {
     if (s.defaultJob && state.rooms[s.defaultJob]) {
-      const def = roomType(s.defaultJob);
+      const def = roomTypeOf(state.rooms[s.defaultJob]);
       s.task = { type: def.job === 'estudiar' ? 'trabajar' : def.job, roomId: s.defaultJob };
     } else {
       s.task = { type: 'descansar', roomId: 'viviendas' };
@@ -1150,7 +1188,7 @@ export function releaseQuarantine(id) {
 
 export function plantarSemillas(roomId = 'invernadero') {
   const room = state.rooms[roomId];
-  const def = room ? roomType(roomId) : null;
+  const def = room ? roomTypeOf(room) : null;
   if (!room || !def || !def.cropYield) return 'Esa sala no admite cultivos.';
   if (room.broken) return 'El invernadero está averiado: repáralo antes de sembrar.';
   if (room.crop > 0) return 'Ya hay un cultivo creciendo en el invernadero.';
@@ -1159,4 +1197,17 @@ export function plantarSemillas(roomId = 'invernadero') {
   room.crop = def.cropTime || 72;
   addLog('Se siembran las semillas en el invernadero.');
   return 'Semillas en la tierra. El cultivo tardará unos días en estar listo.';
+}
+
+export function reponerStock(roomId) {
+  const room = state.rooms[roomId];
+  const def = roomTypeOf(room);
+  if (!room || !def || !def.stockRes || room.broken) return;
+  if ((state.resources[def.stockRes] || 0) < 3) {
+    addLog(`No hay suficiente ${def.stockRes === 'huevos' ? 'huevo' : 'pescado'} para reponer el stock de ${def.name}.`);
+    return;
+  }
+  state.resources[def.stockRes] -= 3;
+  room.stock = Math.min(9, (room.stock || 0) + 3);
+  addLog(`Stock de ${def.name} renovado: la producción se dispara mientras dure.`);
 }

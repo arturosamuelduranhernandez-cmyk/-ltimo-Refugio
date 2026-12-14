@@ -17,6 +17,12 @@ export function roomType(id) {
   return ROOM_TYPES.find(r => r.id === id);
 }
 
+export function roomTypeOf(room) {
+  if (!room || typeof room !== 'object') return null;
+  const id = room.type || (typeof room.id === 'string' ? room.id : null);
+  return id ? roomType(id.replace(/_\d+$/, '')) : null;
+}
+
 export function isNight(hour) {
   return hour >= 22 || hour < 6;
 }

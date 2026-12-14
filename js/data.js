@@ -16,6 +16,20 @@ export const RESOURCES = [
   { id: 'vendaje', name: 'Vendaje', icon: '🩹' },
   { id: 'jarabe', name: 'Jarabe', icon: '💊' },
   { id: 'jarabe_mejorado', name: 'Jarabe Mej.', icon: '🧪' },
+  { id: 'huevos', name: 'Huevos', icon: '🥚' },
+  { id: 'leche', name: 'Leche', icon: '🥛' },
+  { id: 'carne', name: 'Carne', icon: '🥩' },
+  { id: 'pescado', name: 'Pescado', icon: '🐟' },
+  { id: 'sauce', name: 'Corteza de Sauce', icon: '🌳' },
+  { id: 'llanten', name: 'Llantén', icon: '🌿' },
+  { id: 'alcohol', name: 'Alcohol', icon: '🧴' },
+  { id: 'propoleo', name: 'Propóleo', icon: '⚗️' },
+  { id: 'carbon', name: 'Carbón Activado', icon: '⚫' },
+  { id: 'infusion', name: 'Infusión de Sauce', icon: '🍵' },
+  { id: 'extracto', name: 'Extracto de Llantén', icon: '🧫' },
+  { id: 'tonico', name: 'Tónico de Propóleo', icon: '🥃' },
+  { id: 'electronica', name: 'Electrónica', icon: '🔌' },
+  { id: 'baterias', name: 'Baterías', icon: '🔋' },
 ];
 
 export const SKILLS = {
@@ -64,14 +78,15 @@ export const ROOM_TYPES = [
     upgradeCost: [{ madera: 12, chatarra: 6 }, { madera: 20, chatarra: 10 }],
   },
   {
-    id: 'viviendas', name: 'Viviendas', icon: '🛏️', job: 'descansar', buildable: false, powered: false,
+    id: 'viviendas', name: 'Viviendas', icon: '🛏️', job: 'descansar', buildable: true, powered: false,
+    buildCost: { madera: 14, chatarra: 6 },
     capacity: [4, 8, 12], moralBonus: [0, 1, 2],
     upgradeCost: [{ madera: 10, chatarra: 4 }, { madera: 18, chatarra: 8 }],
   },
   {
     id: 'colmenar', name: 'Colmenar', icon: '🐝', job: 'trabajar', buildable: true, powered: false, slots: [1, 2, 3],
     buildCost: { madera: 14, chatarra: 4 },
-    produces: { miel: [1, 2, 3] }, moralBonus: [0.5, 1, 1.5],
+    produces: { miel: [1, 2, 3], propoleo: [0, 1, 2] }, moralBonus: [0.5, 1, 1.5],
     upgradeCost: [{ madera: 12, chatarra: 6 }, { madera: 18, chatarra: 10 }],
   },
   {
@@ -84,13 +99,13 @@ export const ROOM_TYPES = [
     id: 'universidad', name: 'Universidad', icon: '🎓', job: 'estudiar', buildable: true, powered: true, slots: [2, 3, 4],
     buildCost: { madera: 18, chatarra: 12 }, energiaUse: 6,
     trainSpeed: [0.6, 1, 1.5],
-    upgradeCost: [{ madera: 16, chatarra: 12 }, { madera: 24, chatarra: 18 }],
+    upgradeCost: [{ madera: 16, chatarra: 12, electronica: 1 }, { madera: 24, chatarra: 18, electronica: 2, baterias: 2 }],
   },
   {
     id: 'radio', name: 'Estación de Radio', icon: '📻', job: 'trabajar', buildable: true, powered: true, slots: [1, 2, 2],
     buildCost: { madera: 14, chatarra: 14 }, energiaUse: 6,
     newcomerChance: [0.12, 0.2, 0.3], raidChance: [0.1, 0.06, 0.03],
-    upgradeCost: [{ madera: 12, chatarra: 14 }, { madera: 18, chatarra: 20 }],
+    upgradeCost: [{ madera: 12, chatarra: 14, electronica: 1 }, { madera: 18, chatarra: 20, electronica: 2, baterias: 2 }],
   },
   {
     id: 'recreacion', name: 'Recreación', icon: '🎲', job: 'trabajar', buildable: true, powered: false, slots: [2, 3, 4],
@@ -101,14 +116,14 @@ export const ROOM_TYPES = [
   {
     id: 'granja', name: 'Granja de Animales', icon: '🐄', job: 'trabajar', buildable: true, powered: false, slots: [2, 3, 4],
     buildCost: { madera: 16, chatarra: 6 },
-    produces: { comida: [3, 5, 8] },
+    produces: { huevos: [2, 3, 5], leche: [1, 2, 3] }, stockRes: 'huevos',
     upgradeCost: [{ madera: 14, chatarra: 6 }, { madera: 20, chatarra: 10 }],
   },
   {
     id: 'piscifactoria', name: 'Piscifactoría', icon: '🐟', job: 'trabajar', buildable: true, powered: true, slots: [1, 2, 3],
     buildCost: { madera: 14, chatarra: 10 }, energiaUse: 8,
-    produces: { comida: [2, 4, 7] },
-    upgradeCost: [{ madera: 12, chatarra: 8 }, { madera: 18, chatarra: 12 }],
+    produces: { pescado: [3, 5, 8] }, stockRes: 'pescado',
+    upgradeCost: [{ madera: 12, chatarra: 8, electronica: 1 }, { madera: 18, chatarra: 12, electronica: 2 }],
   },
   {
     id: 'establo', name: 'Establo', icon: '🐎', job: 'trabajar', buildable: true, powered: false, slots: [1, 1, 2],
@@ -168,19 +183,24 @@ export const DECREES = [
 export const CONDITIONS = {
   herida_leve: { name: 'Herida leve', icon: '🩹', eff: 0.75, drain: 1, worsenAfter: 48, worsensTo: 'infeccion', treat: 'vendaje' },
   herida_grave: { name: 'Herida grave', icon: '🩸', eff: 0.4, drain: 8, worsenAfter: 24, worsensTo: 'infeccion', treat: 'vendaje' },
-  infeccion: { name: 'Infección', icon: '🦠', eff: 0.5, drain: 10, worsenAfter: 36, worsensTo: null, treat: 'jarabe_mejorado' },
+  infeccion: { name: 'Infección', icon: '🦠', eff: 0.5, drain: 10, worsenAfter: 36, worsensTo: null, treat: 'extracto' },
   resfriado: { name: 'Resfriado', icon: '🤧', eff: 0.8, drain: 0, worsenAfter: 48, worsensTo: 'infeccion', treat: 'jarabe' },
-  gripe: { name: 'Gripe', icon: '\ud83e\udd12', eff: 0.65, drain: 3, worsenAfter: 60, worsensTo: 'fiebre', treat: 'jarabe' },
-  fiebre: { name: 'Fiebre alta', icon: '\ud83d\ude37', eff: 0.35, drain: 7, worsenAfter: 48, worsensTo: 'infeccion', treat: 'jarabe' },
-  intoxicacion: { name: 'Intoxicación', icon: '🤢', eff: 0.6, drain: 6, worsenAfter: 24, worsensTo: 'infeccion', treat: 'jarabe' },
+  gripe: { name: 'Gripe', icon: '\ud83e\udd12', eff: 0.65, drain: 3, worsenAfter: 60, worsensTo: 'fiebre', treat: ['jarabe', 'tonico'] },
+  fiebre: { name: 'Fiebre alta', icon: '\ud83d\ude37', eff: 0.35, drain: 7, worsenAfter: 48, worsensTo: 'infeccion', treat: ['jarabe', 'tonico'] },
+  intoxicacion: { name: 'Intoxicación', icon: '🤢', eff: 0.6, drain: 6, worsenAfter: 24, worsensTo: 'infeccion', treat: 'infusion' },
   fractura: { name: 'Fractura', icon: '🦴', eff: 0, drain: 0, worsenAfter: 0, worsensTo: null, treat: 'vendaje', rest: true },
   agotamiento: { name: 'Agotamiento', icon: '😵', eff: 0.6, drain: 0, worsenAfter: 0, worsensTo: null, treat: null },
+  quemadura: { name: 'Quemadura', icon: '🔥', eff: 0.5, drain: 4, worsenAfter: 36, worsensTo: 'infeccion', treat: 'vendaje' },
 };
 
 export const RECIPES = [
   { id: 'vendaje', name: 'Vendaje Medicinal', icon: '🩹', cost: { tela: 1, calendula: 1 } },
   { id: 'jarabe', name: 'Jarabe de Saúco', icon: '💊', cost: { agua: 1, sauco: 1 } },
   { id: 'jarabe_mejorado', name: 'Jarabe Mejorado', icon: '🧪', cost: { agua: 1, sauco: 1, miel: 1 } },
+  { id: 'carbon', name: 'Carbón Activado', icon: '⚫', cost: { madera: 2 } },
+  { id: 'infusion', name: 'Infusión de Sauce', icon: '🍵', cost: { sauce: 1, agua: 1, carbon: 1 } },
+  { id: 'extracto', name: 'Extracto de Llantén', icon: '🧫', cost: { llanten: 1, alcohol: 1 } },
+  { id: 'tonico', name: 'Tónico de Propóleo', icon: '🥃', cost: { propoleo: 1, miel: 1 } },
 ];
 
 export const GEAR = [
@@ -196,17 +216,17 @@ export const ZONES = [
   {
     id: 'bosque', name: 'Bosque', icon: '🌲', dist: 6, danger: 0.3,
     desc: 'Madera, plantas medicinales y animales. Peligro moderado.',
-    loot: { madera: [2, 5], calendula: [1, 3], sauco: [1, 2], semillas: [0, 2], miel: [0, 1] },
+    loot: { madera: [2, 5], calendula: [1, 3], sauco: [1, 2], semillas: [0, 2], miel: [0, 1], sauce: [0, 2], llanten: [0, 1] },
   },
   {
     id: 'lago', name: 'Lago', icon: '🏞️', dist: 8, danger: 0.35,
     desc: 'Agua y peces, pero con niebla y campamentos hostiles.',
-    loot: { agua_sucia: [6, 12], semillas: [0, 1], tela: [0, 2] },
+    loot: { agua_sucia: [6, 12], semillas: [0, 1], tela: [0, 2], llanten: [0, 2], pescado: [0, 2] },
   },
   {
     id: 'ciudad', name: 'Ciudad Abandonada', icon: '🏚️', dist: 12, danger: 0.55,
     desc: 'Chatarra, combustible y medicinas viejas entre edificios inestables.',
-    loot: { chatarra: [2, 5], combustible: [3, 6], tela: [1, 3], semillas: [0, 1] },
+    loot: { chatarra: [2, 5], combustible: [3, 6], tela: [1, 3], semillas: [0, 1], alcohol: [0, 2], electronica: [0, 1], baterias: [0, 2] },
   },
   {
     id: 'refugios', name: 'Otros Refugios', icon: '🚪', dist: 16, danger: 0.4,
@@ -233,7 +253,7 @@ export const ENCOUNTERS = {
       title: 'Un oso entre los árboles',
       text: 'Un oso protege una zona con colmenas silvestres. Os ha visto.',
       options: [
-        rollOption('Enfrentarse', 0.35, { loot: { miel: [2, 4], comida: [1, 3] }, text: 'Con esfuerzo abatís a la bestia. La carne y la miel son vuestras.' }, { injury: 'herida_grave', text: 'El oso os lanza contra un árbol. Sangráis mucho.' }),
+        rollOption('Enfrentarse', 0.35, { loot: { miel: [2, 4], carne: [2, 3] }, text: 'Con esfuerzo abatís a la bestia. La carne y la miel son vuestras.' }, { injury: 'herida_grave', text: 'El oso os lanza contra un árbol. Sangráis mucho.' }),
         rollOption('Espantar con fuego', 0.6, { loot: { miel: [1, 3] }, text: 'El animal huye con el humo. Recogéis la miel.' }, { text: 'El fuego no lo asusta. Perdéis tiempo y algo de material.', lootLoss: { madera: 1 } }),
         sureOption('Retroceder', { text: 'No vale la pena arriesgar la piel por miel. Volvéis al camino.' }),
       ],
@@ -242,7 +262,7 @@ export const ENCOUNTERS = {
       title: 'Trampas de cazador',
       text: 'Casi pisáis una trampa de acero. Hay más alrededor y caza colgada.',
       options: [
-        sureOption('Desactivarlas y quedárselas', { loot: { chatarra: [1, 2], comida: [1, 2] }, text: 'Manos firmes: recogéis las trampas y algo de carne seca.' }),
+        sureOption('Desactivarlas y quedárselas', { loot: { chatarra: [1, 2], carne: [1, 2] }, text: 'Manos firmes: recogéis las trampas y algo de carne seca.' }),
         rollOption('Buscar al cazador', 0.55, { loot: { comida: [2, 3] }, text: 'Un viejo cazador os observa desde su puesto. Comparte sal y consejos.' }, { injury: 'herida_leve', text: 'Eran trampas suyas y no le hacía gracia. Una pedrada en el brazo.' }),
         sureOption('Seguir de largo', { text: 'Dejáis el campamento tranquilo y avanzáis.' }),
       ],
@@ -251,7 +271,7 @@ export const ENCOUNTERS = {
       title: 'Ojos en la espesura',
       text: 'Una manada de lobos flacos os flanquea entre los árboles. Tienen más hambre que miedo.',
       options: [
-        rollOption('Enfrentaros con fuego', 0.45, { loot: { comida: [2, 4] }, text: 'Un par de tiros y la manada se disuelve en el bosque. Uno queda para la olla.' }, { injury: 'herida_leve', text: 'Los lobos no retroceden. Escapáis a trompicones y alguien lleva la marca de unos dientes.' }),
+        rollOption('Enfrentaros con fuego', 0.45, { loot: { carne: [2, 4] }, text: 'Un par de tiros y la manada se disuelve en el bosque. Uno queda para la olla.' }, { injury: 'herida_leve', text: 'Los lobos no retroceden. Escapáis a trompicones y alguien lleva la marca de unos dientes.' }),
         rollOption('Trepar a los árboles', 0.7, { text: 'Pasáis la noche incómodos en las ramas. Al alba los lobos ya se han ido.' }, { injury: 'herida_leve', text: 'La rama no aguanta. Caes mal, aunque los lobos deciden que no mereces el esfuerzo.' }),
         sureOption('Soltar comida y retroceder', { lootLoss: { comida: 1 }, text: 'Dejáis carne seca sobre la hojarasca. Los lobos comen y os dejan pasar. Todos ganan. Casi.' }),
       ],
@@ -312,7 +332,7 @@ export const ENCOUNTERS = {
       title: 'Pescadores de caña',
       text: 'Dos figuras pescan en silencio. Llevan más pescado del que pueden comer.',
       options: [
-        sureOption('Proponer un cambio', { lootLoss: { comida: 1 }, loot: { agua: [2, 4] }, text: 'Cambian agua y pescado por algo de lo vuestro. Hablan poco, pero son justos.' }),
+        sureOption('Proponer un cambio', { lootLoss: { comida: 1 }, loot: { agua: [1, 3], pescado: [1, 3] }, text: 'Cambian agua y pescado por algo de lo vuestro. Hablan poco, pero son justos.' }),
         rollOption('Robar la pesca', 0.35, { loot: { comida: [3, 5] }, text: 'Los distraes con una piedra lanzada lejos y vaciáis sus cubos. Se lo merecen. Quizá.' }, { injury: 'herida_leve', text: 'Eran tres, no dos. Los remos hacen daño. Escapáis con las manos casi vacías.' }),
       ],
     },
@@ -355,7 +375,7 @@ export const ENCOUNTERS = {
       title: 'Bloque en llamas',
       text: 'Un edificio arde desde hace horas. En la planta baja se ven estanterías intactas. De momento.',
       options: [
-        rollOption('Entrar deprisa', 0.4, { loot: { tela: [2, 4], chatarra: [1, 3] }, text: 'Dos viajes, tres minutos. El humo os persigue hasta la calle.' }, { injury: 'herida_grave', text: 'El techo elige ese momento exacto para ceder. Os arrastran fuera, tosiendo y maldiciendo.' }),
+        rollOption('Entrar deprisa', 0.4, { loot: { tela: [2, 4], chatarra: [1, 3] }, text: 'Dos viajes, tres minutos. El humo os persigue hasta la calle.' }, { injury: 'quemadura', text: 'Una viga encendida te cruza el brazo. El olor a carne quemada es tuyo.' }),
         sureOption('Esperar en las sombras', { text: 'El fuego hará el trabajo sucio. Mañana habrá ceniza y quizá algo intacto debajo.' }),
       ],
     },
@@ -452,7 +472,7 @@ export const INTERNAL_EVENTS = [
     condition: () => true,
     apply: () => {},
     options: [
-      { label: 'Apagarlo con lo que haya', fx: st => { const s = st.randomHealthySurvivor(); if (s && Math.random() < 0.4) st.addCondition(s, 'herida_leve'); st.resources.madera = Math.max(0, st.resources.madera - 2); return 'La cadena humana funciona. Quemaduras menores y una sala ahumada.'; } },
+      { label: 'Apagarlo con lo que haya', fx: st => { const s = st.randomHealthySurvivor(); if (s && Math.random() < 0.4) st.addCondition(s, 'quemadura'); st.resources.madera = Math.max(0, st.resources.madera - 2); return 'La cadena humana funciona. Quemaduras menores y una sala ahumada.'; } },
       { label: 'Cerrar compuertas y dejarlo arder', fx: st => { st.resources.madera = Math.max(0, st.resources.madera - 5); st.moralAll(-10); return 'El fuego consume material almacenado antes de asfixiarse. La gente murmura.'; } },
     ],
   },

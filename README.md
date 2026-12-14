@@ -110,6 +110,23 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - **Agua no potable → Agua**: el **Lago** y los depósitos de lluvia dan **agua no potable** (🫗, nuevo recurso en el Inventario). La Potabilizadora la consume a razón de 1:1 para producir agua potable: sin agua no potable no produce nada (se avisa en su ficha).
 - **Semillas → Siembra → Cosecha**: el Invernadero ya no produce comida pasiva. Pulsa **Plantar (5 🌱)** para gastar 5 semillas (se consiguen en el Bosque, la Ciudad y misiones); el cultivo tarda unos 3 días en crecer (más rápido con trabajadores) y al madurar da una cosecha de 30/45/70 comida según nivel. Tú decides cuándo sembrar.
 
+### Estructuras repetibles
+- Se pueden construir **varias salas del mismo tipo**: más Viviendas (14 🪵 + 6 🔧 cada una), colmenares, talleres, universidades, radios, granjas, piscifactorías, establos, correccionales… Cada instancia se construye, mejora, avería y repara por separado, y admite sus propios trabajadores.
+- El refugio tiene **15 huecos** de sala: la ficha de Refugio muestra el espacio libre restante y cada tipo indica cuántas unidades ya tienes.
+- La capacidad de literas **suma todas las Viviendas** (4/8/12 por cada una según nivel), así que construir más viviendas es la forma de superar el límite de población.
+
+### Alimentos y cocina de campo
+- **Huevos, leche, carne y pescado se comen como comida**: la gente consume primero la comida y, al agotarse, huevos, leche, carne y pescado por ese orden. La reserva del HUD suma todo lo comestible.
+- La **Granja** produce huevos y leche; la **Piscifactoría** produce pescado; la caza del yermo (oso, lobos, trampas) da carne.
+- **Reponer stock (3 🥚 / 3 🐟)**: en Granja y Piscifactoría puedes depositar alimento para que la producción se dispare (×1.5) durante unos días, mientras dure el stock.
+
+### Nuevos ítems y medicinas avanzadas
+- **Propóleo**: el Colmenar lo produce desde nivel 2. **Tónico de Propóleo** (propóleo + miel): cura la gripe y la fiebre alta mejor que el jarabe normal (el jarabe sigue sirviendo).
+- **Infusión de Sauce** (corteza de sauce + agua + carbón activado): el tratamiento de la intoxicación. El **Carbón Activado** se fabrica con madera.
+- **Extracto de Llantén** (llantén + alcohol): cura las infecciones. La corteza de sauce y el llantén crecen en el Bosque y el Lago; el alcohol se encuentra en la Ciudad.
+- **Quemadura**: nueva afección (incendios, edificios en llamas) que se trata con vendaje.
+- **Electrónica y baterías**: se encuentran en la Ciudad Abandonada; mejorar la Radio, la Universidad o la Piscifactoría ahora también las exige.
+
 ### Población y familias
 - **Límite por literas**: la población máxima la marcan las Viviendas (4/8/12 literas según nivel). Mejorar Viviendas amplía el límite. Si no queda ni una litera libre, las llegadas a la puerta se bloquean (aparece un aviso en el Diario y los grupos se alejan sin abrir ventana de decisión).
 - **Embarazo nocturno (evento raro)**: cada vez que empieza la noche, si hay al menos una litera libre, hay un 5% de probabilidades de que una moradora (sin embarazo ni hijos en curso, no exploradora, no presa y no en cuarentena) quede embarazada de un compañero. El embarazo dura 4 días.
@@ -171,5 +188,5 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 - [x] Pandemias y cuarentena: contagio real, brotes, pandemia, cuarentena en Gobierno → Sanidad y cura masiva
 - [ ] Arco narrativo del anterior Administrador
 - [x] Límite de población por literas de Viviendas + embarazo y crianza en 4 etapas
-- [ ] Construcción de estructuras repetibles (más Viviendas, más salas del mismo tipo)
+- [x] Construcción de estructuras repetibles (más Viviendas, más salas del mismo tipo)
 - [ ] Sprites y dirección de arte final (vista lateral completa del refugio)

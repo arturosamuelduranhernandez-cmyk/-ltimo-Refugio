@@ -101,6 +101,11 @@ export function loadGame() {
     state.selectedRoom = null;
     state.gameOver = false;
     state.speed = data.speed || 1;
+    for (const room of Object.values(state.rooms)) {
+      if (room && typeof room === 'object' && typeof room.id === 'string' && !room.type) {
+        room.type = room.id.replace(/_\d+$/, '');
+      }
+    }
     restoreNextId();
     addLog(`Partida del día ${data.day} cargada.`);
     return true;

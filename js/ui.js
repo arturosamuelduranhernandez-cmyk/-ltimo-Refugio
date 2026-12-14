@@ -1,10 +1,10 @@
-import { state, roomType, condLabel } from './state.js';
+import { state, roomType, roomTypeOf, condLabel } from './state.js';
 import {
   sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear,
   roomWorkers, roomSlots, roomOccupants, housingCapacity, housingUsed,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
   imprisonSurvivor, setRegimeById, releaseSurvivor, executeSurvivor,
-  quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf, plantarSemillas,
+  quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf, plantarSemillas, reponerStock, edibleTotal,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
 import { artSrc, perfilSrc, uiIconSrc, condIconSrc } from './art.js';
@@ -119,7 +119,8 @@ export function statusOfLocal(s) {
   if (s.cuarentena) return 'En cuarentena';
   if (s.task.type === 'descansar') return 'Descansando';
   if (s.task.type === 'estudiar') return `Estudiando (${Math.round(s.training || 0)}%)`;
-  const def = roomType(s.task.roomId);
+  const tareaRoom = s.task ? state.rooms[s.task.roomId] : null;
+  const def = tareaRoom ? roomTypeOf(tareaRoom) : null;
   return def ? `Trabajando en ${def.name}` : 'Sin tarea';
 }
 
@@ -173,6 +174,7 @@ export function initUI(canvas) {
     else if (action === 'sacar-cuarentena') releaseQuarantine(Number(id));
     else if (action === 'repair') repairRoom(id);
     else if (action === 'plantar') plantarSemillas(id);
+    else if (action === 'reponer') reponerStock(id);
     else if (action === 'exped') {
       const s = state.survivors.find(x => x.id === state.selected);
       const selEl = tabBody.querySelector(`select[data-focus="${id}"]`);
@@ -401,12 +403,13 @@ function renderRefugio(body) {
   const hab = el('div', 'tab-note', `👥 Habitantes: ${housingUsed()}/${housingCapacity()} literas (moradores y criaturas). Mejorar Viviendas amplía el límite.`);
 
   for (const room of Object.values(state.rooms)) {
-    const def = roomType(room.id);
+    const def = roomTypeOf(room);
+    const count = Object.values(state.rooms).filter(r => roomTypeOf(r).id === def.id).length;
     const box = el('div', 'room-row');
     const head = el('div', 'room-head');
-    head.append(el('span', null, `${def.icon} ${def.name}`), el('span', 'room-level', `Nv ${room.level}`));
+    head.append(el('span', null, `${def.icon} ${def.name}${count > 1 ? ` (sala ${count})` : ''}`), el('span', 'room-level', `Nv ${room.level}`));
     box.appendChild(head);
-    const src = artSrc(room.id, room.level);
+    const src = artSrc(room.type || room.id, room.level);
     if (src) {
       const img = document.createElement('img');
       img.className = 'room-art';
@@ -442,6 +445,7 @@ function renderRefugio(body) {
     if (def.job === 'trabajar' || def.job === 'estudiar') { sep(); detailEl.appendChild(document.createTextNode(`Puestos: ${roomOccupants(room.id)}/${roomSlots(room)}`)); }
     if (room.id === 'potabilizadora' && (state.resources.agua_sucia || 0) <= 0) { sep(); detailEl.appendChild(document.createTextNode('SIN AGUA NO POTABLE: no puede producir')); }
     if (def.cropYield) { sep(); detailEl.appendChild(document.createTextNode(room.crop > 0 ? `Creciendo: ${(room.crop / 24).toFixed(1)} días` : 'Sin cultivo')); }
+    if (def.stockRes) { sep(); detailEl.appendChild(document.createTextNode(room.stock > 0 ? `Stock activo: ${Math.floor(room.stock)} (producción ×1.5)` : 'Sin stock (repon para producir ×1.5)')); }
     if (room.broken) { sep(); detailEl.appendChild(document.createTextNode('⚠ AVERIADA')); }
     if (room.dirty) { sep(); detailEl.appendChild(document.createTextNode('⚠ Agua turbia')); }
     box.appendChild(detailEl);
@@ -463,6 +467,14 @@ function renderRefugio(body) {
       pb.disabled = room.crop > 0 || room.broken || (state.resources.semillas || 0) < 5;
       box.appendChild(pb);
     }
+    if (def.stockRes) {
+      const icono = def.stockRes === 'huevos' ? '🥚' : '🐟';
+      const rb = el('button', null, `Reponer stock (3 ${icono})`);
+      rb.dataset.action = 'reponer';
+      rb.dataset.id = room.id;
+      rb.disabled = room.broken || (state.resources[def.stockRes] || 0) < 3 || (room.stock || 0) >= 9;
+      box.appendChild(rb);
+    }
     if (room.level < 3) {
       const btn = el('button');
       btn.appendChild(document.createTextNode(`Mejorar a Nv ${room.level + 1} (`));
@@ -475,12 +487,14 @@ function renderRefugio(body) {
     body.appendChild(box);
   }
 
-  const unbuilt = ROOM_TYPES.filter(d => d.buildable && !state.rooms[d.id]);
+  const unbuilt = ROOM_TYPES.filter(d => d.buildable);
+  const espacioLibre = 15 - Object.keys(state.rooms).length;
   if (unbuilt.length) {
-    body.appendChild(el('h3', 'tab-sub', 'Construir nuevas salas'));
+    body.appendChild(el('h3', 'tab-sub', `Construir nuevas salas (espacio libre: ${espacioLibre})`));
     for (const def of unbuilt) {
+      const count = Object.values(state.rooms).filter(r => roomTypeOf(r).id === def.id).length;
       const box = el('div', 'room-row');
-      box.appendChild(el('div', 'room-head', `${def.icon} ${def.name}`));
+      box.appendChild(el('div', 'room-head', `${def.icon} ${def.name}${count ? ` — ya tienes ${count}` : ''}`));
       const src = artSrc(def.id, 1);
       if (src) {
         const img = document.createElement('img');
@@ -494,11 +508,12 @@ function renderRefugio(body) {
       bdetail.appendChild(costNode(def.buildCost));
       box.appendChild(bdetail);
       const btn = el('button');
-      btn.appendChild(document.createTextNode('Construir ('));
+      btn.appendChild(document.createTextNode('Construir otra ('));
       btn.appendChild(costNode(def.buildCost));
       btn.appendChild(document.createTextNode(')'));
       btn.dataset.action = 'build';
       btn.dataset.id = def.id;
+      btn.disabled = espacioLibre <= 0;
       box.appendChild(btn);
       body.appendChild(box);
     }
@@ -519,7 +534,7 @@ function renderMoradores(body) {
     box.appendChild(head);
 
     const chips = el('div', 'room-detail');
-    const tarea = s.task ? roomType(s.task.roomId) : null;
+    const tarea = s.task && state.rooms[s.task.roomId] ? roomTypeOf(state.rooms[s.task.roomId]) : null;
     const miBebe = (state.children || []).find(c => c.motherId === s.id && c.stage === 'bebe');
     const miNino = (state.children || []).find(c => c.motherId === s.id && c.stage === 'nino');
     let tareaTxt = 'Sin asignar';
@@ -546,12 +561,12 @@ function renderMoradores(body) {
       const sel = document.createElement('select');
       sel.dataset.morador = String(s.id);
       const salas = Object.values(state.rooms).filter(r => {
-        const def = roomType(r.id);
+        const def = roomTypeOf(r);
         return def && def.job;
       });
       const mia = s.task ? s.task.roomId : null;
       for (const r of salas) {
-        const def = roomType(r.id);
+        const def = roomTypeOf(r);
         const opt = document.createElement('option');
         opt.value = r.id;
         const n = roomOccupants(r.id);
@@ -1052,7 +1067,7 @@ export function refreshUI() {
   document.getElementById('clock').textContent = clockText();
   const banner = document.getElementById('crisis-banner');
   if (banner) {
-    const sinComida = (state.resources.comida || 0) <= 0;
+    const sinComida = edibleTotal() <= 0;
     const sinAgua = (state.resources.agua || 0) <= 0;
     const vivo = state.survivors.some(s => !s.dead);
     const crisis = !state.gameOver && vivo && (sinComida || sinAgua);
@@ -1063,6 +1078,8 @@ export function refreshUI() {
     const node = document.getElementById(`res-${r.id}`);
     if (node) node.textContent = Math.floor(state.resources[r.id] || 0);
   }
+  const comidaNode = document.getElementById('res-comida');
+  if (comidaNode) comidaNode.textContent = Math.floor(edibleTotal());
   refreshCards();
   refreshLog();
   renderModal();
