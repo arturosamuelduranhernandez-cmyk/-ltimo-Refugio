@@ -1,7 +1,7 @@
 import { state, roomType, condLabel } from './state.js';
 import {
   sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear,
-  roomWorkers, roomSlots, roomOccupants,
+  roomWorkers, roomSlots, roomOccupants, housingCapacity, housingUsed,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
   imprisonSurvivor, setRegimeById, releaseSurvivor, executeSurvivor,
   quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf, plantarSemillas,
@@ -398,6 +398,7 @@ function renderRefugio(body) {
   const energy = energyBalance();
   const info = el('div', 'tab-note', `⚡ Producción ${Math.round(energy.supply)}/día · Consumo ${Math.round(energy.demand)}/día · Reserva ${Math.floor(state.resources.energia)} · 🐎 Caballos libres: ${freeHorses()}`);
   body.appendChild(info);
+  const hab = el('div', 'tab-note', `👥 Habitantes: ${housingUsed()}/${housingCapacity()} literas (moradores y criaturas). Mejorar Viviendas amplía el límite.`);
 
   for (const room of Object.values(state.rooms)) {
     const def = roomType(room.id);
@@ -519,9 +520,14 @@ function renderMoradores(body) {
 
     const chips = el('div', 'room-detail');
     const tarea = s.task ? roomType(s.task.roomId) : null;
+    const miBebe = (state.children || []).find(c => c.motherId === s.id && c.stage === 'bebe');
+    const miNino = (state.children || []).find(c => c.motherId === s.id && c.stage === 'nino');
     let tareaTxt = 'Sin asignar';
-    if (s.exp) tareaTxt = 'En expedici\u00f3n por el yermo';
+    if (s.exp) tareaTxt = 'En expedición por el yermo';
     else if (s.cuarentena) tareaTxt = 'En cuarentena (Sanidad)';
+    else if (s.embarazo) tareaTxt = 'Embarazada: reposo en Viviendas';
+    else if (miBebe) tareaTxt = `Cuidando a ${miBebe.name}`;
+    else if (miNino) tareaTxt = `Medio turno mientras cría a ${miNino.name}`;
     else if (s.task && tarea) tareaTxt = `${tarea.icon} ${tarea.name}`;
     else if (s.task) tareaTxt = s.task.type;
     chips.appendChild(document.createTextNode(`Cargo: ${s.role} · Tarea actual: ${tareaTxt}`));
@@ -573,6 +579,18 @@ function renderMoradores(body) {
       box.appendChild(sel);
     }
     body.appendChild(box);
+  }
+
+  if ((state.children || []).length) {
+    body.appendChild(el('h3', 'tab-sub', 'Criaturas del refugio'));
+    const ETAPAS = { bebe: 'Bebé (su madre no trabaja)', nino: 'Niño (su madre trabaja a medio tiempo)', adolescente: 'Adolescente (aprendiendo un oficio)' };
+    for (const c of state.children) {
+      const madre = state.survivors.find(x => x.id === c.motherId);
+      const padre = state.survivors.find(x => x.id === c.fatherId);
+      const dias = Math.max(1, Math.ceil(((c.stage === 'bebe' ? 144 : c.stage === 'nino' ? 192 : 240) - c.days) / 24)).toFixed(0);
+      const row = el('div', 'room-row', `${c.name} — ${ETAPAS[c.stage]} — hija/o de ${madre ? madre.name : '?'} y ${padre ? padre.name : '?'} — ~${dias} días para la siguiente etapa`);
+      body.appendChild(row);
+    }
   }
 
   const presos = vivos.filter(s => s.prisoner);

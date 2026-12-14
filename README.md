@@ -110,6 +110,16 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - **Agua no potable → Agua**: el **Lago** y los depósitos de lluvia dan **agua no potable** (🫗, nuevo recurso en el Inventario). La Potabilizadora la consume a razón de 1:1 para producir agua potable: sin agua no potable no produce nada (se avisa en su ficha).
 - **Semillas → Siembra → Cosecha**: el Invernadero ya no produce comida pasiva. Pulsa **Plantar (5 🌱)** para gastar 5 semillas (se consiguen en el Bosque, la Ciudad y misiones); el cultivo tarda unos 3 días en crecer (más rápido con trabajadores) y al madurar da una cosecha de 30/45/70 comida según nivel. Tú decides cuándo sembrar.
 
+### Población y familias
+- **Límite por literas**: la población máxima la marcan las Viviendas (4/8/12 literas según nivel). Mejorar Viviendas amplía el límite. Si no queda ni una litera libre, las llegadas a la puerta se bloquean (aparece un aviso en el Diario y los grupos se alejan sin abrir ventana de decisión).
+- **Embarazo nocturno (evento raro)**: cada vez que empieza la noche, si hay al menos una litera libre, hay un 5% de probabilidades de que una moradora (sin embarazo ni hijos en curso, no exploradora, no presa y no en cuarentena) quede embarazada de un compañero. El embarazo dura 4 días.
+- **Ciclo de crianza en 4 etapas**:
+  1. **Bebé** (6 días): la madre deja su puesto para criarlo (trabaja en nada, come medio racion) y el padre redobla la jornada (producción ×1.25).
+  2. **Niño** (8 días): corre por el refugio; la madre vuelve al trabajo a medio turno (producción ×0.5). Come 1 ración diaria.
+  3. **Adolescente** (10 días): entra en la escuela técnica de la Universidad y aprende una habilidad al azar. Si no hay Universidad operativa, crece sin oficio.
+  4. **Adulto**: se convierte en morador pleno del refugio, heredando la habilidad aprendida, y ocupa su litera (el cupo ya estaba reservado desde que nació).
+- Los hijos aparecen en la pestaña **Moradores**, sección "Criaturas del refugio", con su etapa, padres y días que faltan para crecer. Todo persiste en el guardado.
+
 ### Electricidad regulada
 - El Generador se regula solo: si la reserva ya cubre un par de días de consumo, baja el régimen (y ahorra combustible); cuando la reserva baja, vuelve a pleno rendimiento. La reserva ya no crece sin fin.
 
@@ -160,4 +170,6 @@ Simulación headless en Node (`node --check` + scripts de simulación de 10 día
 - [x] Armas y armaduras para expediciones (Sala de Armas y Armaduras)
 - [x] Pandemias y cuarentena: contagio real, brotes, pandemia, cuarentena en Gobierno → Sanidad y cura masiva
 - [ ] Arco narrativo del anterior Administrador
+- [x] Límite de población por literas de Viviendas + embarazo y crianza en 4 etapas
+- [ ] Construcción de estructuras repetibles (más Viviendas, más salas del mismo tipo)
 - [ ] Sprites y dirección de arte final (vista lateral completa del refugio)

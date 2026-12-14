@@ -41,6 +41,9 @@ function workerFactor(s, roomId) {
   let f = 1;
   const skill = SKILLS[s.skill];
   if (skill && skill.rooms.includes(roomId)) f *= 1.5;
+  const hijos = state.children || [];
+  if ((s.embarazo && s.embarazo.fatherId === s.id) || hijos.some(c => c.fatherId === s.id && c.stage === 'bebe')) f *= 1.25;
+  if (hijos.some(c => c.motherId === s.id && c.stage === 'nino')) f *= 0.5;
   f *= conditionEff(s);
   if (s.fatiga > 80 || s.hambre > 70) f *= 0.5;
   if (s.sed > 80) f *= 0.75;
@@ -190,7 +193,7 @@ function tickSurvivorNeeds(s, dtH) {
 
   if (s.task.type === 'dormir') {
     s.fatiga = clamp(s.fatiga + FATIGUE_SLEEP * dtH, 0, 100);
-  } else if (s.task.type === 'descansar') {
+  } else if (s.task.type === 'descansar' || s.task.type === 'cuidando') {
     s.fatiga = clamp(s.fatiga + FATIGUE_SLEEP * 0.4 * dtH, 0, 100);
   } else if (s.task.type === 'trabajar') {
     s.fatiga = clamp(s.fatiga + FATIGUE_AWAKE * dtH, 0, 100);
@@ -354,6 +357,22 @@ export function roomOccupants(roomId) {
   return state.survivors.filter(s => !s.dead && !s.exp && !s.prisoner
     && s.task && s.task.roomId === roomId && s.task.type !== 'dormir' && s.task.type !== 'ninguno').length;
 }
+
+export function housingCapacity() {
+  const v = state.rooms.viviendas;
+  return v ? roomType('viviendas').capacity[v.level - 1] : 4;
+}
+
+export function housingUsed() {
+  return state.survivors.filter(s => !s.dead).length + (state.children || []).length;
+}
+
+export function housingFree() {
+  return housingCapacity() - housingUsed();
+}
+
+const ES_MUJER = new Set(['Marta', 'Lucía', 'Elena', 'Rosa', 'Carmen', 'Nuria', 'Aurora', 'Vega', 'Alba', 'Inés']);
+const NOMBRES_BEBE = ['Luz', 'Mateo', 'Celia', 'Elio', 'Vera', 'Iker', 'Noa', 'Dante', 'Alma', 'Teo', 'Río', 'Lila'];
 
 export function assignToRoom(s, roomId) {
   if (s.dead || s.exp || s.prisoner || s.cuarentena || isNight(state.time)) return;
@@ -665,6 +684,10 @@ function tickArrivals(dtH) {
   if (state.nextArrivalIn > 0) return;
   const radio = state.rooms.radio && !state.rooms.radio.broken && state.resources.energia > 1;
   state.nextArrivalIn = radio ? 48 + Math.random() * 48 : 96 + Math.random() * 72;
+  if (housingFree() <= 0) {
+    addLog('Golpean la puerta con insistencia, pero no queda ni una litera libre. Las siluetas se alejan en la niebla.');
+    return;
+  }
   const roll = Math.random();
   const dangerW = radio ? 0.22 : 0.10;
   let poolIds;
@@ -935,6 +958,96 @@ function tickPrisoner(s, dtH) {
   }
 }
 
+function intentarConcepcion() {
+  if (housingFree() < 1) return;
+  if (Math.random() >= 0.05) return;
+  const madres = (state.survivors || []).filter(s => !s.dead && !s.exp && !s.prisoner && !s.cuarentena && !s.embarazo
+    && !(state.children || []).some(c => c.motherId === s.id) && ES_MUJER.has(s.name));
+  if (!madres.length) return;
+  const madre = madres[Math.floor(Math.random() * madres.length)];
+  const padres = state.survivors.filter(s => !s.dead && s.id !== madre.id && !s.prisoner && !s.cuarentena);
+  if (!padres.length) return;
+  const padre = padres[Math.floor(Math.random() * padres.length)];
+  madre.embarazo = { days: 0, fatherId: padre.id };
+  addLog(`${madre.name} y ${padre.name} anuncian entre risas y miedo que van a tener un hij@. Viviendas huele a futuro.`);
+}
+
+function nombreDeBebe() {
+  const usados = (state.children || []).map(c => c.name);
+  const pool = NOMBRES_BEBE.filter(n => !usados.includes(n));
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : `Peque ${state.children.length + 1}`;
+}
+
+function darALuz(madre) {
+  const fatherId = madre.embarazo.fatherId;
+  madre.embarazo = null;
+  const nombre = nombreDeBebe();
+  state.children.push({ name: nombre, motherId: madre.id, fatherId, stage: 'bebe', days: 0, skill: null });
+  addLog(`Nace ${nombre}. ${madre.name} deja el turno para criarlo; el padre redobla la jornada para mantenerlos.`);
+}
+
+function restaurarTarea(s) {
+  if (!s) return;
+  const def = s.defaultJob ? roomType(s.defaultJob) : null;
+  if (def && def.job && state.rooms[s.defaultJob]) s.task = { type: def.job, roomId: s.defaultJob };
+  else s.task = { type: 'descansar', roomId: 'viviendas' };
+}
+
+function crecerHijo(c) {
+  if (c.stage === 'bebe') {
+    c.stage = 'nino';
+    c.days = 0;
+    const madre = state.survivors.find(s => s.id === c.motherId);
+    if (madre && madre.task && madre.task.type === 'cuidando') restaurarTarea(madre);
+    addLog(`${c.name} ya corre por todo el refugio. ${madre ? madre.name : 'Su madre'} vuelve al trabajo, a medio turno.`);
+  } else if (c.stage === 'nino') {
+    c.stage = 'adolescente';
+    c.days = 0;
+    const uni = state.rooms.universidad;
+    if (uni && !uni.broken) {
+      const opciones = Object.keys(SKILLS);
+      c.skill = opciones[Math.floor(Math.random() * opciones.length)];
+      addLog(`${c.name} entra en la escuela técnica de la Universidad para aprender un oficio.`);
+    } else {
+      addLog(`${c.name} crece sin escuela: aprende lo que puede viendo a los mayores trabajar.`);
+    }
+  } else if (c.stage === 'adolescente') {
+    state.children = state.children.filter(x => x !== c);
+    const s = helpers.addNewcomer();
+    if (c.skill) {
+      s.skill = c.skill;
+      s.role = SKILLS[c.skill].name;
+    }
+    s.defaultJob = null;
+    addLog(`${c.name} ya es adulto y toma su puesto entre los moradores. Los años no vuelven, pero siguen.`);
+  }
+}
+
+function tickFamilias(dtH) {
+  const night = isNight(state.time);
+  if (night && !state.wasNight) intentarConcepcion();
+  state.wasNight = night;
+  for (const s of state.survivors) {
+    if (s.embarazo) {
+      s.embarazo.days += dtH;
+      if (s.embarazo.days >= 96) darALuz(s);
+    }
+    if (s.task && (s.embarazo || (state.children || []).some(c => c.motherId === s.id && c.stage === 'bebe'))) {
+      if (s.task.type !== 'dormir' && s.task.type !== 'cuidando') s.task = { type: 'cuidando', roomId: 'viviendas' };
+    }
+  }
+  for (const c of [...(state.children || [])]) {
+    c.days += dtH;
+    if (c.stage === 'bebe' && c.days >= 144) crecerHijo(c);
+    else if (c.stage === 'nino' && c.days >= 192) crecerHijo(c);
+    else if (c.stage === 'adolescente' && c.days >= 240) crecerHijo(c);
+  }
+  const consumo = (state.children || []).reduce((a, c) => a + (c.stage === 'bebe' ? 0.5 : 1), 0);
+  if (consumo > 0 && state.resources.comida > 0) {
+    state.resources.comida = Math.max(0, state.resources.comida - consumo * (dtH / 24));
+  }
+}
+
 function tickSurvivor(s, dtH) {
   if (s.dead) return;
   if (s.exp) {
@@ -980,6 +1093,7 @@ export function update(dt) {
   }
   const poweredFactor = tickEnergy(dtH);
   tickRooms(dtH, poweredFactor);
+  tickFamilias(dtH);
   state.survivors.forEach(s => tickSurvivor(s, dtH));
   tickFactions(dtH);
   tickConsequences(dtH);
