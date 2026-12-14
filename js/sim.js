@@ -512,6 +512,7 @@ export function sendExpedition(s, zoneId, focus = null) {
     weapon: wIdx !== undefined ? wIdx + 1 : 0,
     armor: aIdx !== undefined ? aIdx + 1 : 0,
     startConds: s.conditions.map(c => c.id),
+    pool: rollEncounterPool(zone, s),
   };
   const gearBits = [];
   if (s.exp.weapon) gearBits.push(GEAR.find(g => g.kind === 'arma' && g.tier === s.exp.weapon).name);
@@ -550,7 +551,7 @@ function tickExpedition(s, dtH) {
   exp.hoursLeft -= dtH;
   if (exp.phase === 'ida' && exp.hoursLeft <= 0) {
     exp.phase = 'zona';
-    exp.pendingEncounters = randInt(2, 3);
+    exp.pendingEncounters = randInt(2, 4);
     exp.hoursLeft = 0.5;
     addLog(`${s.name} llega a ${zone.name}.`);
     return;
@@ -679,23 +680,86 @@ function rollAmount(v) {
   return v;
 }
 
+function explorerLuck(s) {
+  const salud = Math.max(0, Math.min(1, (s.salud == null ? 100 : s.salud) / 100));
+  const moral = Math.max(0, Math.min(1, (s.moral == null ? 65 : s.moral) / 100));
+  const hambre = 1 - Math.max(0, Math.min(1, (s.hambre || 0) / 100));
+  const sed = 1 - Math.max(0, Math.min(1, (s.sed || 0) / 100));
+  const fatiga = 1 - Math.max(0, Math.min(1, (s.fatiga || 0) / 100));
+  const conds = Math.max(0, 1 - (s.conditions ? s.conditions.length : 0) * 0.25);
+  return Math.max(0, Math.min(1, (salud * 1.2 + moral + hambre * 0.6 + sed * 0.6 + fatiga * 0.6 + conds) / 5));
+}
+
+function encounterDanger(enc) {
+  let d = 0;
+  for (const o of enc.options || []) {
+    const ok = o.success || o.outcome || {};
+    const bad = o.failure || {};
+    if (bad.injury) d += 2;
+    if (typeof bad.moral === 'number' && bad.moral < 0) d += 1;
+    if (ok.injury) d += 2;
+    if (typeof ok.moral === 'number' && ok.moral > 0) d -= 0.5;
+  }
+  return Math.max(0, d);
+}
+
+function rollEncounterPool(zone, s) {
+  const all = ENCOUNTERS[zone.id] || [];
+  const titles = all.map(e => e.title);
+  if (all.length <= 5) {
+    for (let i = titles.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [titles[i], titles[j]] = [titles[j], titles[i]];
+    }
+    return titles;
+  }
+  const dangers = all.map(encounterDanger);
+  const dMin = Math.min(...dangers);
+  const dMax = Math.max(...dangers);
+  const luck = explorerLuck(s);
+  const avail = all.map((e, i) => ({ title: e.title, d: dMax > dMin ? (dangers[i] - dMin) / (dMax - dMin) : 0.5 }));
+  const pool = [];
+  while (pool.length < 5 && avail.length) {
+    const weights = avail.map(c => (1 - luck) * (0.25 + c.d) + luck * (1.25 - c.d));
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    let pick = avail.length - 1;
+    for (let i = 0; i < avail.length; i++) {
+      r -= weights[i];
+      if (r <= 0) { pick = i; break; }
+    }
+    pool.push(avail[pick].title);
+    avail.splice(pick, 1);
+  }
+  return pool;
+}
+
 function openEncounter(s, zone) {
   const pool = ENCOUNTERS[zone.id] || [];
   state.lastEncounters = state.lastEncounters || {};
-  let idx;
-  if (pool.length > 1) {
-    do {
-      idx = Math.floor(Math.random() * pool.length);
-    } while (idx === state.lastEncounters[zone.id]);
-  } else {
-    idx = 0;
+  let enc = null;
+  if (s.exp) {
+    if (!Array.isArray(s.exp.pool) || !s.exp.pool.length) s.exp.pool = rollEncounterPool(zone, s);
+    const title = s.exp.pool.shift();
+    enc = pool.find(e => e.title === title) || null;
   }
-  state.lastEncounters[zone.id] = idx;
+  if (!enc) {
+    let idx;
+    if (pool.length > 1) {
+      do {
+        idx = Math.floor(Math.random() * pool.length);
+      } while (idx === state.lastEncounters[zone.id]);
+    } else {
+      idx = 0;
+    }
+    enc = pool[idx];
+  }
+  state.lastEncounters[zone.id] = pool.indexOf(enc);
   state.modal = {
     kind: 'encuentro',
     survivorId: s.id,
     zoneId: zone.id,
-    enc: pool[idx],
+    enc,
     stage: 'choice',
     resultText: null,
   };
