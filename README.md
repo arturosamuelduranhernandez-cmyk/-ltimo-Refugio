@@ -118,7 +118,8 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 ### Alimentos y cocina de campo
 - **Carne y leche van directas a la cocina**: la caza del yermo (oso, lobos, trampas) y la Granja se convierten en comida al llegar al refugio, sin pasos extra.
 - **Huevos y peces: criar o comer**: cuando una expedición vuelve con huevos o peces, se abre una ventana de decisión: incubarlos (pollos en la Granja), soltarlos (cría en la Piscifactoría) o mandarlos directos a la cocina (1 a 1 con comida). También puedes decidir luego desde las fichas de la Granja y la Piscifactoría con los botones **Incubar huevos / Soltar peces** y **Convertir en comida**.
-- Los pollos y la cría de peces disparan la producción de su sala (×1.5) durante unos días, mientras dure el stock.
+- **La Granja y la Piscifactoría no producen nada hasta tener cría**: la Piscifactoría solo arranca cuando le sueltas peces traídos del exterior (del Lago o de expediciones) y la Granja solo cuando le incubas huevos (o animales) encontrados en el yermo. Sin cría, su ficha avisa "SIN CRÍA: NO produce".
+- Con cría, la producción va a ×1.5 mientras dure el stock; cuando se agota, la sala vuelve a quedar parada hasta traer más.
 
 ### Nuevos ítems y medicinas avanzadas
 - **Propóleo**: el Colmenar lo produce desde nivel 2. **Tónico de Propóleo** (propóleo + miel): cura la gripe y la fiebre alta mejor que el jarabe normal (el jarabe sigue sirviendo).

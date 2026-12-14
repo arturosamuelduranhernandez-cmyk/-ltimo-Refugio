@@ -446,7 +446,11 @@ function renderRefugio(body) {
     if (def.job === 'trabajar' || def.job === 'estudiar') { sep(); detailEl.appendChild(document.createTextNode(`Puestos: ${roomOccupants(room.id)}/${roomSlots(room)}`)); }
     if (room.id === 'potabilizadora' && (state.resources.agua_sucia || 0) <= 0) { sep(); detailEl.appendChild(document.createTextNode('SIN AGUA NO POTABLE: no puede producir')); }
     if (def.cropYield) { sep(); detailEl.appendChild(document.createTextNode(room.crop > 0 ? `Creciendo: ${(room.crop / 24).toFixed(1)} días` : 'Sin cultivo')); }
-    if (def.stockRes) { sep(); detailEl.appendChild(document.createTextNode(room.stock > 0 ? `${def.stockRes === 'huevos' ? 'Pollos' : 'Cría'}: ${Math.floor(room.stock)} (producción ×1.5)` : `Sin ${def.stockRes === 'huevos' ? 'pollos' : 'cría'} (incuba o suelta para producir ×1.5)`)); }
+    if (def.stockRes) {
+      sep();
+      if (room.stock > 0) detailEl.appendChild(document.createTextNode(`${def.stockRes === 'huevos' ? 'Pollos' : 'Cría'}: ${Math.floor(room.stock)} (producción ×1.5)`));
+      else detailEl.appendChild(document.createTextNode(`SIN CRÍA: NO produce hasta traer ${def.stockRes === 'huevos' ? 'huevos' : 'peces'} del yermo`));
+    }
     if (room.broken) { sep(); detailEl.appendChild(document.createTextNode('⚠ AVERIADA')); }
     if (room.dirty) { sep(); detailEl.appendChild(document.createTextNode('⚠ Agua turbia')); }
     box.appendChild(detailEl);
@@ -474,6 +478,7 @@ function renderRefugio(body) {
       rb.dataset.action = 'reponer';
       rb.dataset.id = room.id;
       rb.disabled = room.broken || (state.resources[def.stockRes] || 0) < 3 || (room.stock || 0) >= 9;
+      if (!(room.stock > 0)) rb.classList.add('repair-btn');
       box.appendChild(rb);
       const cb = el('button', null, `Convertir en comida (${icono} ×1)`);
       cb.dataset.action = 'convertir-comida';

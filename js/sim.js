@@ -156,7 +156,8 @@ function roomOutput(room, poweredFactor, dtH) {
     for (const [res, use] of Object.entries(spent)) state.resources[res] -= use;
     for (const k of Object.keys(out)) out[k] *= factor;
   }
-  if (def.stockRes && room.stock > 0) {
+  if (def.stockRes && !(room.stock > 0)) return {};
+  if (def.stockRes) {
     for (const k of Object.keys(out)) out[k] *= 1.5;
   }
   return out;

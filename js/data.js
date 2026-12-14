@@ -216,7 +216,7 @@ export const ZONES = [
   {
     id: 'bosque', name: 'Bosque', icon: '🌲', dist: 6, danger: 0.3,
     desc: 'Madera, plantas medicinales y animales. Peligro moderado.',
-    loot: { madera: [2, 5], calendula: [1, 3], sauco: [1, 2], semillas: [0, 2], miel: [0, 1], sauce: [0, 2], llanten: [0, 1] },
+    loot: { madera: [2, 5], calendula: [1, 3], sauco: [1, 2], semillas: [0, 2], miel: [0, 1], sauce: [0, 2], llanten: [0, 1], huevos: [0, 2] },
   },
   {
     id: 'lago', name: 'Lago', icon: '🏞️', dist: 8, danger: 0.35,
