@@ -7,7 +7,7 @@ import {
 Object.assign(state, helpers);
 
 const EAT_RATE = 4.6 / 24;
-const FOOD_POOL = ['comida', 'huevos', 'leche', 'carne', 'pescado'];
+const FOOD_POOL = ['comida'];
 
 export function edibleTotal() {
   return FOOD_POOL.reduce((a, r) => a + (state.resources[r] || 0), 0);
@@ -566,11 +566,19 @@ function tickExpedition(s, dtH) {
 function finishExpedition(s, zone) {
   const exp = s.exp;
   const parts = [];
+  const ganado = { huevos: 0, pescado: 0 };
   for (const [res, amount] of Object.entries(exp.loot)) {
     if (amount > 0) {
-      state.resources[res] = (state.resources[res] || 0) + amount;
+      const target = (res === 'carne' || res === 'leche') ? 'comida' : res;
+      state.resources[target] = (state.resources[target] || 0) + amount;
+      if (res === 'huevos' || res === 'pescado') ganado[res] += amount;
       parts.push(`${amount}× ${res}`);
     }
+  }
+  if (ganado.huevos > 0 || ganado.pescado > 0) {
+    state.pendingChoice = state.pendingChoice || { huevos: 0, pescado: 0 };
+    state.pendingChoice.huevos += ganado.huevos;
+    state.pendingChoice.pescado += ganado.pescado;
   }
   s.exp = null;
   s.task = { type: 'descansar', roomId: 'viviendas' };
@@ -699,18 +707,102 @@ export function chooseEventOption(optionIdx) {
 
 export function closeModal() {
   const modal = state.modal;
-  if (!modal) return;
-  if (modal.kind === 'encuentro') {
+  if (modal && modal.kind === 'encuentro') {
     const s = state.survivors.find(x => x.id === modal.survivorId);
     if (s && s.exp) {
       s.exp.hoursLeft = s.exp.pendingEncounters > 0 ? 1 + Math.random() : 0.1;
     }
   }
   state.modal = null;
+  abrirDecisionCria();
+}
+
+function abrirDecisionCria() {
+  const p = state.pendingChoice;
+  if (!p || state.modal || state.gameOver) return;
+  if ((p.huevos || 0) <= 0 && (p.pescado || 0) <= 0) {
+    state.pendingChoice = null;
+    return;
+  }
+  const granja = state.rooms.granja;
+  const pisci = Object.values(state.rooms).find(r => roomTypeOf(r) && roomTypeOf(r).id === 'piscifactoria' && !r.broken);
+  const partes = [];
+  if (p.huevos > 0) partes.push(`${p.huevos} huevos`);
+  if (p.pescado > 0) partes.push(`${p.pescado} peces`);
+  const options = [];
+  const incubarFx = (conHuevos, conPeces) => st => {
+    const msgs = [];
+    if (conHuevos && p.huevos > 0) {
+      if (granja && !granja.broken) {
+        const caben = Math.max(0, 9 - (granja.stock || 0));
+        const aCriar = Math.min(caben, p.huevos);
+        const extra = p.huevos - aCriar;
+        granja.stock = (granja.stock || 0) + aCriar;
+        st.resources.huevos = Math.max(0, (st.resources.huevos || 0) - p.huevos);
+        if (extra > 0) st.resources.comida += extra;
+        msgs.push(`${aCriar} huevos incubando en la Granja${extra > 0 ? ` (${extra} sin sitio van a la cocina)` : ''}`);
+      } else {
+        st.resources.comida += p.huevos;
+        st.resources.huevos = Math.max(0, (st.resources.huevos || 0) - p.huevos);
+        msgs.push(`Sin Granja para incubar: ${p.huevos} huevos van a la cocina`);
+      }
+    }
+    if (conPeces && p.pescado > 0) {
+      if (pisci && !pisci.broken) {
+        const caben = Math.max(0, 9 - (pisci.stock || 0));
+        const aCriar = Math.min(caben, p.pescado);
+        const extra = p.pescado - aCriar;
+        pisci.stock = (pisci.stock || 0) + aCriar;
+        st.resources.pescado = Math.max(0, (st.resources.pescado || 0) - p.pescado);
+        if (extra > 0) st.resources.comida += extra;
+        msgs.push(`${aCriar} peces a la Piscifactoría para criar${extra > 0 ? ` (${extra} sin sitio van a la cocina)` : ''}`);
+      } else {
+        st.resources.comida += p.pescado;
+        st.resources.pescado = Math.max(0, (st.resources.pescado || 0) - p.pescado);
+        msgs.push(`Sin Piscifactoría: ${p.pescado} peces van a la cocina`);
+      }
+    }
+    state.pendingChoice = null;
+    return msgs.join('. ') || 'Nada que decidir.';
+  };
+  const cocinaFx = (conHuevos, conPeces) => st => {
+    let total = 0;
+    if (conHuevos && p.huevos > 0) {
+      total += p.huevos;
+      st.resources.huevos = Math.max(0, (st.resources.huevos || 0) - p.huevos);
+    }
+    if (conPeces && p.pescado > 0) {
+      total += p.pescado;
+      st.resources.pescado = Math.max(0, (st.resources.pescado || 0) - p.pescado);
+    }
+    st.resources.comida += total;
+    state.pendingChoice = null;
+    return `${total} raciones más en la cocina. Hoy nadie pasará hambre.`;
+  };
+  if (p.huevos > 0 && p.pescado > 0) {
+    options.push(
+      { label: 'Incubar los huevos y soltar los peces (criar)', fx: incubarFx(true, true) },
+      { label: 'Incubar solo los huevos; los peces a la cocina', fx: incubarFx(true, false) },
+      { label: 'Solo soltar los peces; los huevos a la cocina', fx: incubarFx(false, true) },
+      { label: 'Todo directito a la cocina', fx: cocinaFx(true, true) },
+    );
+  } else if (p.huevos > 0) {
+    options.push(
+      { label: 'Incubar los huevos (habrá pollos)', fx: incubarFx(true, false) },
+      { label: 'Directos a la cocina', fx: cocinaFx(true, false) },
+    );
+  } else {
+    options.push(
+      { label: 'Soltarlos en la Piscifactoría (habrá cría)', fx: incubarFx(false, true) },
+      { label: 'Directos a la cocina', fx: cocinaFx(false, true) },
+    );
+  }
+  state.pendingChoice = null;
+  triggerEvent({ id: 'reparto_cria', title: '¿Criar o comer?', icon: '🐣', text: `La expedición trajo ${partes.join(' y ')}. Antes de que lleguen a la cocina, decides: ¿criar o comer?`, options });
 }
 
 function triggerEvent(ev) {
-  ev.apply(state);
+  if (typeof ev.apply === 'function') ev.apply(state);
   state.modal = { kind: 'evento', ev, stage: 'choice', resultText: null };
 }
 
@@ -1204,10 +1296,24 @@ export function reponerStock(roomId) {
   const def = roomTypeOf(room);
   if (!room || !def || !def.stockRes || room.broken) return;
   if ((state.resources[def.stockRes] || 0) < 3) {
-    addLog(`No hay suficiente ${def.stockRes === 'huevos' ? 'huevo' : 'pescado'} para reponer el stock de ${def.name}.`);
+    addLog(`No hay suficiente ${def.stockRes === 'huevos' ? 'huevo' : 'pescado'} para criar en ${def.name}.`);
     return;
   }
   state.resources[def.stockRes] -= 3;
   room.stock = Math.min(9, (room.stock || 0) + 3);
-  addLog(`Stock de ${def.name} renovado: la producción se dispara mientras dure.`);
+  addLog(`${def.stockRes === 'huevos' ? 'Nuevos pollos incubándose' : 'Peces soltados para la cría'} en ${def.name}: la producción sube mientras dure.`);
+}
+
+export function convertirAComida(roomId) {
+  const room = state.rooms[roomId];
+  const def = roomTypeOf(room);
+  if (!room || !def || (def.stockRes !== 'huevos' && def.stockRes !== 'pescado')) return;
+  const n = Math.floor(state.resources[def.stockRes] || 0);
+  if (n <= 0) {
+    addLog(`No hay ${def.stockRes === 'huevos' ? 'huevos' : 'peces'} que llevar a la cocina.`);
+    return;
+  }
+  state.resources[def.stockRes] = 0;
+  state.resources.comida += n;
+  addLog(`${n} ${def.stockRes === 'huevos' ? 'huevos' : 'peces'} directos a la cocina: +${n} comida.`);
 }

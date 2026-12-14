@@ -116,7 +116,7 @@ export const ROOM_TYPES = [
   {
     id: 'granja', name: 'Granja de Animales', icon: '🐄', job: 'trabajar', buildable: true, powered: false, slots: [2, 3, 4],
     buildCost: { madera: 16, chatarra: 6 },
-    produces: { huevos: [2, 3, 5], leche: [1, 2, 3] }, stockRes: 'huevos',
+    produces: { huevos: [2, 3, 5], comida: [2, 3, 5] }, stockRes: 'huevos',
     upgradeCost: [{ madera: 14, chatarra: 6 }, { madera: 20, chatarra: 10 }],
   },
   {

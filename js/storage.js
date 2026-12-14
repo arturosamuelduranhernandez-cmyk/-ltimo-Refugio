@@ -14,6 +14,7 @@ export function saveGame() {
       survivors: state.survivors,
       children: state.children || [],
       wasNight: !!state.wasNight,
+      pendingChoice: state.pendingChoice || null,
       factions: state.factions,
       decrees: state.decrees,
       prodPenaltyHours: state.prodPenaltyHours,
@@ -69,6 +70,7 @@ export function loadGame() {
       survivors: data.survivors,
       children: data.children || [],
       wasNight: !!data.wasNight,
+      pendingChoice: data.pendingChoice || null,
       factions: data.factions,
       decrees: data.decrees || {},
       prodPenaltyHours: data.prodPenaltyHours || 0,
@@ -104,6 +106,16 @@ export function loadGame() {
     for (const room of Object.values(state.rooms)) {
       if (room && typeof room === 'object' && typeof room.id === 'string' && !room.type) {
         room.type = room.id.replace(/_\d+$/, '');
+      }
+    }
+    if (state.resources) {
+      if (state.resources.leche) {
+        state.resources.comida = (state.resources.comida || 0) + state.resources.leche;
+        state.resources.leche = 0;
+      }
+      if (state.resources.carne) {
+        state.resources.comida = (state.resources.comida || 0) + state.resources.carne;
+        state.resources.carne = 0;
       }
     }
     restoreNextId();

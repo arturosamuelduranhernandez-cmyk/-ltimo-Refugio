@@ -250,6 +250,7 @@ export function reset() {
   state.prodPenaltyHours = 0;
   state.children = [];
   state.wasNight = false;
+  state.pendingChoice = null;
   state.nextEventIn = 14 + Math.random() * 8;
   state.nextRadioRoll = 12;
   state.nextArrivalIn = 96 + Math.random() * 72;

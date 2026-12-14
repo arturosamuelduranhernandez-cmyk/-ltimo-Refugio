@@ -116,9 +116,9 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - La capacidad de literas **suma todas las Viviendas** (4/8/12 por cada una según nivel), así que construir más viviendas es la forma de superar el límite de población.
 
 ### Alimentos y cocina de campo
-- **Huevos, leche, carne y pescado se comen como comida**: la gente consume primero la comida y, al agotarse, huevos, leche, carne y pescado por ese orden. La reserva del HUD suma todo lo comestible.
-- La **Granja** produce huevos y leche; la **Piscifactoría** produce pescado; la caza del yermo (oso, lobos, trampas) da carne.
-- **Reponer stock (3 🥚 / 3 🐟)**: en Granja y Piscifactoría puedes depositar alimento para que la producción se dispare (×1.5) durante unos días, mientras dure el stock.
+- **Carne y leche van directas a la cocina**: la caza del yermo (oso, lobos, trampas) y la Granja se convierten en comida al llegar al refugio, sin pasos extra.
+- **Huevos y peces: criar o comer**: cuando una expedición vuelve con huevos o peces, se abre una ventana de decisión: incubarlos (pollos en la Granja), soltarlos (cría en la Piscifactoría) o mandarlos directos a la cocina (1 a 1 con comida). También puedes decidir luego desde las fichas de la Granja y la Piscifactoría con los botones **Incubar huevos / Soltar peces** y **Convertir en comida**.
+- Los pollos y la cría de peces disparan la producción de su sala (×1.5) durante unos días, mientras dure el stock.
 
 ### Nuevos ítems y medicinas avanzadas
 - **Propóleo**: el Colmenar lo produce desde nivel 2. **Tónico de Propóleo** (propóleo + miel): cura la gripe y la fiebre alta mejor que el jarabe normal (el jarabe sigue sirviendo).

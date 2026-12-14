@@ -4,7 +4,7 @@ import {
   roomWorkers, roomSlots, roomOccupants, housingCapacity, housingUsed,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
   imprisonSurvivor, setRegimeById, releaseSurvivor, executeSurvivor,
-  quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf, plantarSemillas, reponerStock, edibleTotal,
+  quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf, plantarSemillas, reponerStock, convertirAComida, edibleTotal,
 } from './sim.js';
 import { roomAt, survivorAt, clockText } from './render.js';
 import { artSrc, perfilSrc, uiIconSrc, condIconSrc } from './art.js';
@@ -175,6 +175,7 @@ export function initUI(canvas) {
     else if (action === 'repair') repairRoom(id);
     else if (action === 'plantar') plantarSemillas(id);
     else if (action === 'reponer') reponerStock(id);
+    else if (action === 'convertir-comida') convertirAComida(id);
     else if (action === 'exped') {
       const s = state.survivors.find(x => x.id === state.selected);
       const selEl = tabBody.querySelector(`select[data-focus="${id}"]`);
@@ -445,7 +446,7 @@ function renderRefugio(body) {
     if (def.job === 'trabajar' || def.job === 'estudiar') { sep(); detailEl.appendChild(document.createTextNode(`Puestos: ${roomOccupants(room.id)}/${roomSlots(room)}`)); }
     if (room.id === 'potabilizadora' && (state.resources.agua_sucia || 0) <= 0) { sep(); detailEl.appendChild(document.createTextNode('SIN AGUA NO POTABLE: no puede producir')); }
     if (def.cropYield) { sep(); detailEl.appendChild(document.createTextNode(room.crop > 0 ? `Creciendo: ${(room.crop / 24).toFixed(1)} días` : 'Sin cultivo')); }
-    if (def.stockRes) { sep(); detailEl.appendChild(document.createTextNode(room.stock > 0 ? `Stock activo: ${Math.floor(room.stock)} (producción ×1.5)` : 'Sin stock (repon para producir ×1.5)')); }
+    if (def.stockRes) { sep(); detailEl.appendChild(document.createTextNode(room.stock > 0 ? `${def.stockRes === 'huevos' ? 'Pollos' : 'Cría'}: ${Math.floor(room.stock)} (producción ×1.5)` : `Sin ${def.stockRes === 'huevos' ? 'pollos' : 'cría'} (incuba o suelta para producir ×1.5)`)); }
     if (room.broken) { sep(); detailEl.appendChild(document.createTextNode('⚠ AVERIADA')); }
     if (room.dirty) { sep(); detailEl.appendChild(document.createTextNode('⚠ Agua turbia')); }
     box.appendChild(detailEl);
@@ -469,11 +470,16 @@ function renderRefugio(body) {
     }
     if (def.stockRes) {
       const icono = def.stockRes === 'huevos' ? '🥚' : '🐟';
-      const rb = el('button', null, `Reponer stock (3 ${icono})`);
+      const rb = el('button', null, def.stockRes === 'huevos' ? 'Incubar huevos (3 🥚 → pollos)' : 'Soltar peces (3 🐟 → cría)');
       rb.dataset.action = 'reponer';
       rb.dataset.id = room.id;
       rb.disabled = room.broken || (state.resources[def.stockRes] || 0) < 3 || (room.stock || 0) >= 9;
       box.appendChild(rb);
+      const cb = el('button', null, `Convertir en comida (${icono} ×1)`);
+      cb.dataset.action = 'convertir-comida';
+      cb.dataset.id = room.id;
+      cb.disabled = room.broken || (state.resources[def.stockRes] || 0) < 1;
+      box.appendChild(cb);
     }
     if (room.level < 3) {
       const btn = el('button');
