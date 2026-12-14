@@ -34,6 +34,11 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 - El equipo vuelve a la armería al regresar. Si el explorador muere en el yermo, se pierde.
 
 ### Llegadas a la puerta
+### Inicio de partida
+- Secuencia de apertura al crear una partida: cita de Einstein en pantalla negra (clic para avanzar), registro de traspaso de mando con botón "Asumir el cargo" y, al abrir por primera vez la Oficina (Gobierno), un informe de estado confidencial.
+- Notas de refuerzo de una sola vez: al revisar Gobierno por segunda vez (equilibrio de facciones), al enviar la primera expedición (la superficie) y al abrir el Diario por primera vez (las llegadas a la puerta).
+- Las partidas cargadas no repiten la secuencia; las banderas se guardan junto con la partida.
+
 - 15 eventos de nuevas llegadas según el diseño: superviviente solitario, grupos de refugiados, especialistas, familias con niños, heridos, grupos armados, huidos de otros refugios, sospechosos, emisarios, fanáticos, niños solos, grupos agresivos, llegadas masivas (raro), portadores de noticias y desertores saqueadores.
 - Cada llegada es un dilema con consecuencias reales: población, recursos, moral, facciones y riesgos (espías, caballos de Troya, contagios, fugas).
 - Sin radio llega gente cada 5-7 días; con la Estación de Radio construida cada 2-4 días, pero también llegan más grupos peligrosos.

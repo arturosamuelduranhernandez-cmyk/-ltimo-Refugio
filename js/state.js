@@ -282,5 +282,6 @@ export function reset() {
   state.stats = { daysSurvived: 1, survivorsLost: 0, expeditionsDone: 0 };
   state.armory = { arma: [0, 0, 0], armadura: [0, 0, 0] };
   state.lastEncounters = {};
+  state.intro = { oficina: false, facciones: false, expedicion: false, llegadas: false };
   addLog('Día 1. El anterior Administrador ha desaparecido. Ahora el refugio es cosa tuya.');
 }

@@ -40,6 +40,7 @@ export function saveGame() {
       crisisTimer: state.crisisTimer ?? null,
       camino: state.camino || {},
       lastEncounters: state.lastEncounters || {},
+      intro: state.intro || null,
     };
     localStorage.setItem(KEY, JSON.stringify(data));
     return true;
@@ -96,6 +97,7 @@ export function loadGame() {
       crisisTimer: data.crisisTimer ?? null,
       camino: data.camino || state.camino || {},
       lastEncounters: data.lastEncounters || {},
+      intro: data.intro || { oficina: true, facciones: true, expedicion: true, llegadas: true },
     });
     state.modal = null;
     state.paused = false;

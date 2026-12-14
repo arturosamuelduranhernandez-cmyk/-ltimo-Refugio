@@ -2,7 +2,7 @@ import { state, reset } from './state.js';
 import { update } from './sim.js';
 import { draw } from './render.js';
 import { initUI, refreshUI, buildHudResources, forceRebuildCards, renderTab } from './ui.js';
-import { saveGame, loadGame, hasSave } from './storage.js';
+import { saveGame, loadGame, hasSave, clearSave } from './storage.js';
 
 const canvas = document.getElementById('game');
 const menuPrincipal = document.getElementById('menu-principal');
@@ -63,6 +63,36 @@ function mostrarMenuPrincipal() {
   lastSavedDay = state.day;
 }
 
+function mostrarIntro() {
+  const intro = document.getElementById('intro');
+  const fase1 = document.getElementById('intro-cita');
+  const fase2 = document.getElementById('intro-traspaso');
+  intro.classList.remove('hidden', 'apagando');
+  fase1.classList.remove('hidden');
+  fase2.classList.add('hidden');
+  if (mostrarIntro.timer) clearTimeout(mostrarIntro.timer);
+  mostrarIntro.timer = setTimeout(() => {
+    mostrarIntro.timer = null;
+    fase1.classList.add('hidden');
+    fase2.classList.remove('hidden');
+  }, 4500);
+}
+
+function cerrarIntro() {
+  const intro = document.getElementById('intro');
+  if (mostrarIntro.timer) {
+    clearTimeout(mostrarIntro.timer);
+    mostrarIntro.timer = null;
+  }
+  intro.classList.add('apagando');
+  setTimeout(() => {
+    intro.classList.add('hidden');
+    intro.classList.remove('apagando');
+    state.paused = false;
+    last = performance.now();
+  }, 1200);
+}
+
 function iniciarPartida(nueva) {
   if (nueva) {
     reset();
@@ -73,13 +103,14 @@ function iniciarPartida(nueva) {
   }
   lastSavedDay = state.day;
   jugando = true;
-  state.paused = false;
+  state.paused = nueva;
   menuPrincipal.classList.add('hidden');
   menuPausa.classList.add('hidden');
   panelOpciones.classList.add('hidden');
   menuSalida.classList.add('hidden');
   menuBotones.classList.remove('hidden');
   renderTab();
+  if (nueva) mostrarIntro();
 }
 
 function abrirPausa() {
@@ -143,6 +174,30 @@ btnPause.addEventListener('click', () => {
   else abrirPausa();
 });
 window.addEventListener('ur-pausa', abrirPausa);
+window.addEventListener('ur-nueva-partida', () => {
+  clearSave();
+  reset();
+  forceRebuildCards();
+  jugando = true;
+  state.paused = true;
+  lastSavedDay = state.day;
+  bannerCrisis.classList.add('hidden');
+  menuPausa.classList.add('hidden');
+  panelOpciones.classList.add('hidden');
+  renderTab();
+  mostrarIntro();
+});
+const introCita = document.getElementById('intro-cita');
+if (introCita) introCita.addEventListener('click', () => {
+  if (mostrarIntro.timer) {
+    clearTimeout(mostrarIntro.timer);
+    mostrarIntro.timer = null;
+    introCita.classList.add('hidden');
+    document.getElementById('intro-traspaso').classList.remove('hidden');
+  }
+});
+const introAsumir = document.getElementById('intro-asumir');
+if (introAsumir) introAsumir.addEventListener('click', cerrarIntro);
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!panelOpciones.classList.contains('hidden')) { cerrarOpciones(); return; }

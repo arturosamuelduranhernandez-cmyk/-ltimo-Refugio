@@ -154,6 +154,22 @@ export function initUI(canvas) {
     activeTab = btn.dataset.tab;
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
     renderTab();
+    if (state.intro) {
+      if (activeTab === 'gobierno') {
+        if (!state.intro.oficina) {
+          state.intro.oficina = true;
+          if (!state.modal) state.modal = { kind: 'intro', stage: 'choice' };
+          renderModal();
+        } else if (!state.intro.facciones) {
+          state.intro.facciones = true;
+          mostrarAviso('El equilibrio entre los grupos es frágil. El anterior Administrador dedicaba mucho tiempo a mantenerlo.');
+        }
+      }
+      if (activeTab === 'diario' && !state.intro.llegadas) {
+        state.intro.llegadas = true;
+        mostrarAviso('De vez en cuando alguien llama a la puerta. Decidir a quién se deja entrar es una de las responsabilidades más pesadas del cargo.');
+      }
+    }
   });
 
   const tabBody = document.getElementById('tab-body');
@@ -182,7 +198,13 @@ export function initUI(canvas) {
       const s = state.survivors.find(x => x.id === state.selected);
       const selEl = tabBody.querySelector(`select[data-focus="${id}"]`);
       const focus = selEl && selEl.value ? selEl.value : null;
-      if (s) sendExpedition(s, id, focus);
+      if (s) {
+        sendExpedition(s, id, focus);
+        if (state.intro && !state.intro.expedicion) {
+          state.intro.expedicion = true;
+          mostrarAviso('La superficie no es un buen lugar. Pero a veces no queda otra que salir.');
+        }
+      }
       else addSystemHint('Selecciona primero un explorador.');
     }
     renderTab();
@@ -250,11 +272,7 @@ export function initUI(canvas) {
   });
   document.getElementById('btn-restart').addEventListener('click', () => {
     if (!confirm('¿Empezar una partida nueva? Se perderá la partida guardada.')) return;
-    clearSave();
-    reset();
-    forceRebuildCards();
-    renderTab();
-    addSystemHint('Nueva partida: eres el nuevo Administrador.');
+    window.dispatchEvent(new CustomEvent('ur-nueva-partida'));
   });
 }
 
@@ -273,6 +291,22 @@ function addSystemHint(text) {
   const hint = document.getElementById('hint');
   hint.textContent = text;
   setTimeout(() => { hint.textContent = defaultHint(); }, 4000);
+}
+
+function mostrarAviso(texto) {
+  const aviso = document.getElementById('aviso');
+  if (!aviso) return;
+  aviso.textContent = texto;
+  aviso.classList.remove('hidden', 'apagando');
+  if (mostrarAviso.timer) clearTimeout(mostrarAviso.timer);
+  mostrarAviso.timer = setTimeout(() => {
+    aviso.classList.add('apagando');
+    mostrarAviso.timer = setTimeout(() => {
+      aviso.classList.add('hidden');
+      aviso.classList.remove('apagando');
+      mostrarAviso.timer = null;
+    }, 900);
+  }, 7000);
 }
 
 function defaultHint() {
@@ -1070,6 +1104,18 @@ function renderModal() {
     box.appendChild(el('p', 'modal-text', `Botín obtenido: ${m.lootLines.length ? m.lootLines.join(' · ') : 'las manos vacías.'}`));
     box.appendChild(el('p', m.danos.length ? 'modal-result' : 'modal-text', m.danos.length ? `Daños nuevos: ${m.danos.join(', ')}.` : 'Vuelve sin daños nuevos. Un buen día, para variar.'));
     const btn = el('button', 'modal-continue', 'Continuar');
+    btn.dataset.modal = 'close';
+    box.appendChild(btn);
+  } else if (m.kind === 'intro') {
+    box.appendChild(el('div', 'modal-kicker', 'Informe de estado · Confidencial'));
+    box.appendChild(el('h2', null, 'Bienvenido, Administrador'));
+    box.appendChild(el('p', 'modal-text', 'Los sistemas principales siguen funcionando, aunque varios de ellos requieren mantenimiento.'));
+    box.appendChild(el('p', 'modal-text', 'Las reservas de comida y agua son suficientes a corto plazo.'));
+    box.appendChild(el('p', 'modal-text', 'Existen tensiones internas entre distintos grupos de moradores. Se recomienda precaución al tomar decisiones que afecten a la población.'));
+    box.appendChild(el('p', 'modal-text', 'Hay exploradores esperando órdenes.'));
+    box.appendChild(el('p', 'modal-text', 'También hay informes pendientes del anterior mando que no llegaron a revisarse.'));
+    box.appendChild(el('p', 'modal-result', 'El refugio está bajo su responsabilidad a partir de este momento.'));
+    const btn = el('button', 'modal-continue', 'Comenzar');
     btn.dataset.modal = 'close';
     box.appendChild(btn);
   } else {
