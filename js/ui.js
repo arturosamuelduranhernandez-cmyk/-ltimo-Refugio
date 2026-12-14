@@ -1,6 +1,7 @@
 import { state, roomType, condLabel } from './state.js';
 import {
-  sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear, roomWorkers,
+  sendExpedition, assignToRoom, buildRoom, upgradeRoom, toggleDecree, craft, craftGear,
+  roomWorkers, roomSlots, roomOccupants,
   treatCondition, chooseEncounterOption, chooseEventOption, closeModal, energyBalance, freeHorses,
   imprisonSurvivor, setRegimeById, releaseSurvivor, executeSurvivor,
   quarantineSurvivor, releaseQuarantine, repairRoom, repairCostOf, plantarSemillas,
@@ -437,6 +438,7 @@ function renderRefugio(body) {
     if (def.horses) { sep(); detailEl.appendChild(document.createTextNode(`Caballos: ${def.horses[room.level - 1]}`)); }
     if (def.cells) { sep(); detailEl.appendChild(document.createTextNode(`Celdas: ${def.cells[room.level - 1]}`)); }
     if (def.trainSpeed) { sep(); detailEl.appendChild(document.createTextNode(`Formación ×${def.trainSpeed[room.level - 1]}`)); }
+    if (def.job === 'trabajar' || def.job === 'estudiar') { sep(); detailEl.appendChild(document.createTextNode(`Puestos: ${roomOccupants(room.id)}/${roomSlots(room)}`)); }
     if (room.id === 'potabilizadora' && (state.resources.agua_sucia || 0) <= 0) { sep(); detailEl.appendChild(document.createTextNode('SIN AGUA NO POTABLE: no puede producir')); }
     if (def.cropYield) { sep(); detailEl.appendChild(document.createTextNode(room.crop > 0 ? `Creciendo: ${(room.crop / 24).toFixed(1)} días` : 'Sin cultivo')); }
     if (room.broken) { sep(); detailEl.appendChild(document.createTextNode('⚠ AVERIADA')); }
@@ -541,13 +543,17 @@ function renderMoradores(body) {
         const def = roomType(r.id);
         return def && def.job;
       });
+      const mia = s.task ? s.task.roomId : null;
       for (const r of salas) {
         const def = roomType(r.id);
         const opt = document.createElement('option');
         opt.value = r.id;
-        const n = def.job === 'trabajar' ? roomWorkers(r.id).length : null;
-        opt.textContent = `${def.icon} ${def.name}${n != null ? ` (${n} trabajando)` : ''}`;
-        if (s.task && s.task.roomId === r.id && s.task.type === def.job) opt.selected = true;
+        const n = roomOccupants(r.id);
+        const limite = roomSlots(r);
+        const lleno = n >= limite && r.id !== mia;
+        opt.textContent = `${def.icon} ${def.name} (${n}/${limite})${lleno ? ' \u2014 completa' : ''}`;
+        opt.disabled = lleno;
+        if (mia === r.id) opt.selected = true;
         sel.appendChild(opt);
       }
       if (!salas.length) {

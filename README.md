@@ -124,7 +124,7 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 1. Sirve el juego con cualquier servidor estático: `npx serve .` o `python3 -m http.server 8000`.
 2. Abre `http://localhost:8000`.
 3. Selecciona un superviviente (panel izquierdo o clic en el refugio) y haz clic en una sala para asignarle tarea (trabajar, descansar o estudiar).
-4. Pestaña **Refugio**: construir y mejorar salas. **Moradores**: asignar cada persona a su sala (cuantos más trabajen en una sala, más rápido produce). **Gobierno**: decretos y facciones. **Taller**: medicinas. **Yermo**: enviar expediciones. **Inventario**: recursos y armería. **Diario**: crónica.
+4. Pestaña **Refugio**: construir y mejorar salas. **Moradores**: asignar cada persona a su sala (cuantos más trabajen en una sala, más rápido produce; cada sala tiene un límite de puestos según su nivel, y la asignación se mantiene día tras día aunque llegue la noche). **Gobierno**: decretos y facciones. **Taller**: medicinas. **Yermo**: enviar expediciones. **Inventario**: recursos y armería. **Diario**: crónica.
 5. Los eventos y encuentros abren ventanas de decisión que pausan el juego.
 6. Controles: pausa y velocidad 1×/3×, más 💾 Guardar, 📂 Cargar y 🔄 Reiniciar.
 

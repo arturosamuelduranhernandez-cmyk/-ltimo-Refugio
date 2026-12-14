@@ -343,6 +343,18 @@ export function craftGear(gearId) {
   addLog(`Fabricado: ${g.name}.`);
 }
 
+export function roomSlots(room) {
+  const def = room ? roomType(room.id) : null;
+  if (!def || !def.job) return 0;
+  if (def.job === 'descansar') return def.capacity ? def.capacity[room.level - 1] : 4;
+  return def.slots ? def.slots[room.level - 1] : 2;
+}
+
+export function roomOccupants(roomId) {
+  return state.survivors.filter(s => !s.dead && !s.exp && !s.prisoner
+    && s.task && s.task.roomId === roomId && s.task.type !== 'dormir' && s.task.type !== 'ninguno').length;
+}
+
 export function assignToRoom(s, roomId) {
   if (s.dead || s.exp || s.prisoner || s.cuarentena || isNight(state.time)) return;
   const def = roomType(roomId);
@@ -352,7 +364,14 @@ export function assignToRoom(s, roomId) {
     addLog(`${def.name} no admite tareas asignables.`);
     return;
   }
+  const limite = roomSlots(room);
+  const ocupantes = roomOccupants(roomId) - (s.task && s.task.roomId === roomId ? 1 : 0);
+  if (ocupantes >= limite) {
+    addLog(`${def.name} esta completa: ${limite} puesto${limite === 1 ? '' : 's'} a nivel ${room.level}. Mejora la sala para mas puestos.`);
+    return;
+  }
   s.task = { type: def.job, roomId };
+  s.defaultJob = roomId;
   if (def.job === 'estudiar') s.training = s.training || 0;
   const labels = { trabajar: 'se pone a trabajar', descansar: 'va a descansar', estudiar: 'empieza a estudiar' };
   addLog(`${s.name} ${labels[def.job]} en ${def.name}.`);
