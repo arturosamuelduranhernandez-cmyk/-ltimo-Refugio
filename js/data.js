@@ -20,6 +20,9 @@ export const RESOURCES = [
   { id: 'leche', name: 'Leche', icon: '🥛' },
   { id: 'carne', name: 'Carne', icon: '🥩' },
   { id: 'pescado', name: 'Pescado', icon: '🐟' },
+  { id: 'pollos', name: 'Gallinas', icon: '🐔' },
+  { id: 'vacas', name: 'Vacas', icon: '🐄' },
+  { id: 'cerdos', name: 'Cerdos', icon: '🐖' },
   { id: 'sauce', name: 'Corteza de Sauce', icon: '🌳' },
   { id: 'llanten', name: 'Llantén', icon: '🌿' },
   { id: 'alcohol', name: 'Alcohol', icon: '🧴' },
@@ -117,6 +120,7 @@ export const ROOM_TYPES = [
     id: 'granja', name: 'Granja de Animales', icon: '🐄', job: 'trabajar', buildable: true, powered: false, slots: [2, 3, 4],
     buildCost: { madera: 16, chatarra: 6 },
     produces: { huevos: [2, 3, 5], comida: [2, 3, 5] }, stockRes: 'huevos',
+    animals: true, animalNeeds: { huevos: 'pollos', comida: 'vacas' },
     upgradeCost: [{ madera: 14, chatarra: 6 }, { madera: 20, chatarra: 10 }],
   },
   {
@@ -277,6 +281,22 @@ export const ENCOUNTERS = {
       ],
     },
     {
+      title: 'Una vaca sin dueño',
+      text: 'Una vaca flaca pero viva pasta entre los árboles. La marca del hierro está herrumbrada: de otro refugio, quizá. O de nadie.',
+      options: [
+        rollOption('Acartarla', 0.7, { loot: { vacas: 1 }, text: 'La vaca camina el viaje entero atada a una mochila. Nadie pregunta cómo.' }, { injury: 'herida_leve', text: 'Una coz te cruza el pecho. La vaca se pierde entre los helechos con mucha dignidad.' }),
+        sureOption('Sacrificarla aquí', { loot: { comida: [4, 6] }, text: 'Es triste y es cena. La carne salada aguanta más camino que un animal vivo.' }),
+      ],
+    },
+    {
+      title: 'Cerdos asilvestrados',
+      text: 'Una camada de cerdos hozan entre las raíces. Ya casi no parecen de granja: parecen lo que el mundo les hizo ser.',
+      options: [
+        rollOption('Cazar uno', 0.55, { loot: { comida: [3, 5] }, text: 'Cena asegurada. El bosque se queda con el resto.' }, { injury: 'herida_leve', text: 'El colmillo roza tu pierna. El cerdo gana esta vez.' }),
+        sureOption('Atrapar lechones vivos', { loot: { cerdos: [1, 2] }, text: 'Dos lechones chillan dentro de un saco todo el camino de vuelta.' }),
+      ],
+    },
+    {
       title: 'Caballos salvajes',
       text: 'Tres caballos pastan en un claro. Se agitan al veros, pero no huyen del todo.',
       options: [
@@ -334,6 +354,14 @@ export const ENCOUNTERS = {
       options: [
         sureOption('Proponer un cambio', { lootLoss: { comida: 1 }, loot: { agua: [1, 3], pescado: [1, 3] }, text: 'Cambian agua y pescado por algo de lo vuestro. Hablan poco, pero son justos.' }),
         rollOption('Robar la pesca', 0.35, { loot: { comida: [3, 5] }, text: 'Los distraes con una piedra lanzada lejos y vaciáis sus cubos. Se lo merecen. Quizá.' }, { injury: 'herida_leve', text: 'Eran tres, no dos. Los remos hacen daño. Escapáis con las manos casi vacías.' }),
+      ],
+    },
+    {
+      title: 'Gallinas asilvestradas',
+      text: 'Un corredero de gallinas escarbaba entre las ca\u00f1as de la orilla. Escarban bien, pero vuelan fatal.',
+      options: [
+        rollOption('Atraparlas con redes', 0.6, { loot: { pollos: [1, 2] }, text: 'Dos gallinas cacareando dentro de un saco. El viaje ser\u00e1 ruidoso.' }, { text: 'Un esc\u00e1ndalo de plumas y alaridos: al final se quedan con las redes y vosotros con el barro.' }),
+        sureOption('Robar el nido', { loot: { huevos: [1, 3] }, text: 'Los huevos siguen tibios. La gallina te mira con un odio que respeto.' }),
       ],
     },
     {

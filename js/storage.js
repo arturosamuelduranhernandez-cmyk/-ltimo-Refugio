@@ -108,6 +108,11 @@ export function loadGame() {
         room.type = room.id.replace(/_\d+$/, '');
       }
     }
+    const granja = state.rooms.granja;
+    if (granja && typeof granja === 'object' && !granja.animals) {
+      granja.animals = { pollos: Math.min(6, Math.floor(granja.stock || 0)), vacas: 0, cerdos: 0 };
+      granja.stock = 0;
+    }
     if (state.resources) {
       if (state.resources.leche) {
         state.resources.comida = (state.resources.comida || 0) + state.resources.leche;

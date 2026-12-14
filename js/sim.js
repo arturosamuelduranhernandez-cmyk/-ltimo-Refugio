@@ -156,6 +156,14 @@ function roomOutput(room, poweredFactor, dtH) {
     for (const [res, use] of Object.entries(spent)) state.resources[res] -= use;
     for (const k of Object.keys(out)) out[k] *= factor;
   }
+  if (def.animals) {
+    room.animals = room.animals || { pollos: 0, vacas: 0, cerdos: 0 };
+    if (!Object.values(room.animals).some(n => n > 0)) return {};
+    for (const [k, need] of Object.entries(def.animalNeeds || {})) {
+      if (!((room.animals[need] || 0) > 0)) out[k] = 0;
+    }
+    return out;
+  }
   if (def.stockRes && !(room.stock > 0)) return {};
   if (def.stockRes) {
     for (const k of Object.keys(out)) out[k] *= 1.5;
@@ -564,12 +572,54 @@ function tickExpedition(s, dtH) {
   }
 }
 
+const ANIMAL_NAMES = { pollos: 'gallinas', vacas: 'vacas', cerdos: 'cerdos' };
+const ANIMAL_SINGULAR = { pollos: 'una gallina', vacas: 'una vaca', cerdos: 'un cerdo' };
+const RENDIMIENTO = { pollos: 2, vacas: 8, cerdos: 5 };
+
+export function addAnimales(tipo, n) {
+  if (!ANIMAL_NAMES[tipo] || !(n > 0)) return;
+  const room = state.rooms.granja;
+  const def = roomTypeOf(room);
+  if (!room || !def || def.id !== 'granja' || room.broken) {
+    state.resources.comida += n;
+    addLog(`Sin Granja en condiciones para ${ANIMAL_NAMES[tipo]}: ${n} directos a la cocina.`);
+    return;
+  }
+  room.animals = room.animals || { pollos: 0, vacas: 0, cerdos: 0 };
+  const caben = Math.max(0, 6 - (room.animals[tipo] || 0));
+  const entra = Math.min(caben, n);
+  const extra = n - entra;
+  room.animals[tipo] = (room.animals[tipo] || 0) + entra;
+  if (extra > 0) {
+    state.resources.comida += extra;
+    addLog(`La Granja acoge ${entra} ${ANIMAL_NAMES[tipo]}: ${extra} no caben y van a la cocina.`);
+  } else {
+    addLog(`${entra} ${ANIMAL_NAMES[tipo]} se unen a la Granja.`);
+  }
+}
+
+export function sacrificarAnimal(roomId, tipo) {
+  const room = state.rooms[roomId];
+  const def = roomTypeOf(room);
+  if (!room || !def || !def.animals || !(RENDIMIENTO[tipo] > 0)) return;
+  room.animals = room.animals || { pollos: 0, vacas: 0, cerdos: 0 };
+  if (!((room.animals[tipo] || 0) > 0)) return;
+  room.animals[tipo] -= 1;
+  state.resources.comida += RENDIMIENTO[tipo];
+  addLog(`Se sacrifica ${ANIMAL_SINGULAR[tipo]} en la Granja: +${RENDIMIENTO[tipo]} comida.`);
+}
+
 function finishExpedition(s, zone) {
   const exp = s.exp;
   const parts = [];
   const ganado = { huevos: 0, pescado: 0 };
   for (const [res, amount] of Object.entries(exp.loot)) {
     if (amount > 0) {
+      if (ANIMAL_NAMES[res]) {
+        addAnimales(res, amount);
+        parts.push(`${amount}× ${res}`);
+        continue;
+      }
       const target = (res === 'carne' || res === 'leche') ? 'comida' : res;
       state.resources[target] = (state.resources[target] || 0) + amount;
       if (res === 'huevos' || res === 'pescado') ganado[res] += amount;
@@ -735,13 +785,15 @@ function abrirDecisionCria() {
     const msgs = [];
     if (conHuevos && p.huevos > 0) {
       if (granja && !granja.broken) {
-        const caben = Math.max(0, 9 - (granja.stock || 0));
-        const aCriar = Math.min(caben, p.huevos);
-        const extra = p.huevos - aCriar;
-        granja.stock = (granja.stock || 0) + aCriar;
+        granja.animals = granja.animals || { pollos: 0, vacas: 0, cerdos: 0 };
+        const caben = Math.max(0, 6 - (granja.animals.pollos || 0));
+        const nuevas = Math.min(caben, Math.floor(p.huevos / 3));
+        const sobran = p.huevos - nuevas * 3;
+        granja.animals.pollos += nuevas;
         st.resources.huevos = Math.max(0, (st.resources.huevos || 0) - p.huevos);
-        if (extra > 0) st.resources.comida += extra;
-        msgs.push(`${aCriar} huevos incubando en la Granja${extra > 0 ? ` (${extra} sin sitio van a la cocina)` : ''}`);
+        if (sobran > 0) st.resources.comida += sobran;
+        if (nuevas > 0) msgs.push(`${nuevas} gallinas nuevas en la Granja${sobran > 0 ? ` (${sobran} huevos sin sitio van a la cocina)` : ''}`);
+        else msgs.push(`El gallinero no admite gallinas nuevas: ${p.huevos} huevos van a la cocina`);
       } else {
         st.resources.comida += p.huevos;
         st.resources.huevos = Math.max(0, (st.resources.huevos || 0) - p.huevos);
@@ -1296,6 +1348,21 @@ export function reponerStock(roomId) {
   const room = state.rooms[roomId];
   const def = roomTypeOf(room);
   if (!room || !def || !def.stockRes || room.broken) return;
+  if (def.animals) {
+    if ((state.resources.huevos || 0) < 3) {
+      addLog('No hay suficientes huevos para incubar en la Granja.');
+      return;
+    }
+    room.animals = room.animals || { pollos: 0, vacas: 0, cerdos: 0 };
+    if ((room.animals.pollos || 0) >= 6) {
+      addLog('El gallinero est\u00e1 lleno (6 gallinas): los huevos siguen donde est\u00e1n.');
+      return;
+    }
+    state.resources.huevos -= 3;
+    room.animals.pollos += 1;
+    addLog('Nuevos pollos incub\u00e1ndose en la Granja.');
+    return;
+  }
   if ((state.resources[def.stockRes] || 0) < 3) {
     addLog(`No hay suficiente ${def.stockRes === 'huevos' ? 'huevo' : 'pescado'} para criar en ${def.name}.`);
     return;
