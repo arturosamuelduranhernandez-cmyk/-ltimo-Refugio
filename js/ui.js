@@ -767,7 +767,7 @@ function renderGobierno(body) {
         shead.appendChild(document.createTextNode(condLabel(c.id)));
       });
       box.appendChild(shead);
-      box.appendChild(el('div', 'room-detail', `Salud: ${Math.round(s.health)}%. ${s.cuarentena ? 'En cuarentena (no contagia, no trabaja).' : 'Sin aislar: puede contagiar.'}`));
+      box.appendChild(el('div', 'room-detail', `Salud: ${Math.round(s.salud)}%. ${s.cuarentena ? 'En cuarentena (no contagia, no trabaja).' : 'Sin aislar: puede contagiar.'}`));
       const btns = el('div', 'prison-btns');
       for (const c of s.conditions) {
         const def = CONDITIONS[c.id];
