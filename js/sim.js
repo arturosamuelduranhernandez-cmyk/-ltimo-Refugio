@@ -6,7 +6,7 @@ import {
 
 Object.assign(state, helpers);
 
-const EAT_RATE = 4.6 / 24;
+const EAT_RATE = 3.7 / 24;
 const FOOD_POOL = ['comida'];
 
 export function edibleTotal() {
@@ -22,7 +22,7 @@ function consumeFood(amount) {
     amount -= take;
   }
 }
-const DRINK_RATE = 5.2 / 24;
+const DRINK_RATE = 4.2 / 24;
 const HUNGER_RATE = 100 / 40;
 const THIRST_RATE = 100 / 30;
 const FATIGUE_AWAKE = 100 / 32;
@@ -205,6 +205,26 @@ function moralBonus() {
     if (def && def.moralBonus) bonus += def.moralBonus[room.level - 1];
   }
   return bonus;
+}
+
+function despensaCap() {
+  let cap = 80;
+  for (const room of Object.values(state.rooms)) {
+    const def = roomTypeOf(room);
+    if (def && def.id === 'almacen' && !room.broken) cap += def.storage[room.level - 1] || 0;
+  }
+  return cap;
+}
+
+function ajustarDespensa() {
+  const cap = despensaCap();
+  for (const res of ['comida', 'agua']) {
+    if ((state.resources[res] || 0) > cap) {
+      const exceso = Math.floor(state.resources[res] - cap);
+      state.resources[res] = cap;
+      addLog(`La despensa rebosa: ${exceso} de ${resName(res)} se pierden. Construye o mejora el Almacén.`);
+    }
+  }
 }
 
 function tickSurvivorNeeds(s, dtH) {
@@ -456,6 +476,7 @@ export function buildRoom(typeId) {
   }
   state.rooms[key] = { id: key, type: typeId, level: 1, broken: false, dirty: false };
   addLog(`Construido: ${def.name} (nivel 1)${key !== typeId ? ', otra más' : ''}.`);
+  if (typeId === 'radio') addLog('La Radio zumba en busca de otras frecuencias: mantenla con energía y un operador para abrir un canal diplomático.');
 }
 
 export function upgradeRoom(roomId) {
@@ -832,11 +853,65 @@ export function closeModal() {
   abrirDecisionCria();
 }
 
+function criarHuevos(st, n) {
+  const granja = state.rooms.granja;
+  if (granja && !granja.broken) {
+    granja.animals = granja.animals || { pollos: 0, vacas: 0, cerdos: 0 };
+    const caben = Math.max(0, 6 - (granja.animals.pollos || 0));
+    const nuevas = Math.min(caben, Math.floor(n / 3));
+    const sobran = n - nuevas * 3;
+    granja.animals.pollos += nuevas;
+    st.resources.huevos = Math.max(0, (st.resources.huevos || 0) - n);
+    if (sobran > 0) st.resources.comida += sobran;
+    return nuevas > 0 ? `${nuevas} gallinas nuevas en la Granja${sobran > 0 ? ` (${sobran} huevos sin sitio van a la cocina)` : ''}` : `El gallinero no admite gallinas nuevas: ${n} huevos van a la cocina`;
+  }
+  st.resources.comida += n;
+  st.resources.huevos = Math.max(0, (st.resources.huevos || 0) - n);
+  return `Sin Granja para incubar: ${n} huevos van a la cocina`;
+}
+
+function criarPeces(st, n) {
+  const pisci = Object.values(state.rooms).find(r => roomTypeOf(r) && roomTypeOf(r).id === 'piscifactoria' && !r.broken);
+  if (pisci) {
+    const caben = Math.max(0, 9 - (pisci.stock || 0));
+    const aCriar = Math.min(caben, n);
+    const extra = n - aCriar;
+    pisci.stock = (pisci.stock || 0) + aCriar;
+    st.resources.pescado = Math.max(0, (st.resources.pescado || 0) - n);
+    if (extra > 0) st.resources.comida += extra;
+    return `${aCriar} peces a la Piscifactoría para criar${extra > 0 ? ` (${extra} sin sitio van a la cocina)` : ''}`;
+  }
+  st.resources.comida += n;
+  st.resources.pescado = Math.max(0, (st.resources.pescado || 0) - n);
+  return `Sin Piscifactoría: ${n} peces van a la cocina`;
+}
+
+function aCocina(st, which, n) {
+  st.resources.comida += n;
+  st.resources[which] = Math.max(0, (st.resources[which] || 0) - n);
+  return `${n} ${which === 'huevos' ? 'huevos' : 'peces'} directos a la cocina`;
+}
+
 function abrirDecisionCria() {
   const p = state.pendingChoice;
   if (!p || state.modal || state.gameOver) return;
   if ((p.huevos || 0) <= 0 && (p.pescado || 0) <= 0) {
     state.pendingChoice = null;
+    return;
+  }
+  const politicas = state.politicasCria || {};
+  const autoMsgs = [];
+  if (p.huevos > 0 && politicas.granja && politicas.granja !== 'preguntar') {
+    autoMsgs.push(politicas.granja === 'criar' ? criarHuevos(state, p.huevos) : aCocina(state, 'huevos', p.huevos));
+    p.huevos = 0;
+  }
+  if (p.pescado > 0 && politicas.piscifactoria && politicas.piscifactoria !== 'preguntar') {
+    autoMsgs.push(politicas.piscifactoria === 'criar' ? criarPeces(state, p.pescado) : aCocina(state, 'pescado', p.pescado));
+    p.pescado = 0;
+  }
+  if ((p.huevos || 0) <= 0 && (p.pescado || 0) <= 0) {
+    state.pendingChoice = null;
+    for (const m of autoMsgs) addLog(m);
     return;
   }
   const granja = state.rooms.granja;
@@ -847,38 +922,8 @@ function abrirDecisionCria() {
   const options = [];
   const incubarFx = (conHuevos, conPeces) => st => {
     const msgs = [];
-    if (conHuevos && p.huevos > 0) {
-      if (granja && !granja.broken) {
-        granja.animals = granja.animals || { pollos: 0, vacas: 0, cerdos: 0 };
-        const caben = Math.max(0, 6 - (granja.animals.pollos || 0));
-        const nuevas = Math.min(caben, Math.floor(p.huevos / 3));
-        const sobran = p.huevos - nuevas * 3;
-        granja.animals.pollos += nuevas;
-        st.resources.huevos = Math.max(0, (st.resources.huevos || 0) - p.huevos);
-        if (sobran > 0) st.resources.comida += sobran;
-        if (nuevas > 0) msgs.push(`${nuevas} gallinas nuevas en la Granja${sobran > 0 ? ` (${sobran} huevos sin sitio van a la cocina)` : ''}`);
-        else msgs.push(`El gallinero no admite gallinas nuevas: ${p.huevos} huevos van a la cocina`);
-      } else {
-        st.resources.comida += p.huevos;
-        st.resources.huevos = Math.max(0, (st.resources.huevos || 0) - p.huevos);
-        msgs.push(`Sin Granja para incubar: ${p.huevos} huevos van a la cocina`);
-      }
-    }
-    if (conPeces && p.pescado > 0) {
-      if (pisci && !pisci.broken) {
-        const caben = Math.max(0, 9 - (pisci.stock || 0));
-        const aCriar = Math.min(caben, p.pescado);
-        const extra = p.pescado - aCriar;
-        pisci.stock = (pisci.stock || 0) + aCriar;
-        st.resources.pescado = Math.max(0, (st.resources.pescado || 0) - p.pescado);
-        if (extra > 0) st.resources.comida += extra;
-        msgs.push(`${aCriar} peces a la Piscifactoría para criar${extra > 0 ? ` (${extra} sin sitio van a la cocina)` : ''}`);
-      } else {
-        st.resources.comida += p.pescado;
-        st.resources.pescado = Math.max(0, (st.resources.pescado || 0) - p.pescado);
-        msgs.push(`Sin Piscifactoría: ${p.pescado} peces van a la cocina`);
-      }
-    }
+    if (conHuevos && p.huevos > 0) msgs.push(criarHuevos(st, p.huevos));
+    if (conPeces && p.pescado > 0) msgs.push(criarPeces(st, p.pescado));
     state.pendingChoice = null;
     return msgs.join('. ') || 'Nada que decidir.';
   };
@@ -915,7 +960,7 @@ function abrirDecisionCria() {
     );
   }
   state.pendingChoice = null;
-  triggerEvent({ id: 'reparto_cria', title: '¿Criar o comer?', icon: '🐣', text: `La expedición trajo ${partes.join(' y ')}. Antes de que lleguen a la cocina, decides: ¿criar o comer?`, options });
+  triggerEvent({ id: 'reparto_cria', title: '¿Criar o comer?', icon: '\ud83d\udc23', text: `La expedición trajo ${partes.join(' y ')}. Antes de que lleguen a la cocina, decides: ¿criar o comer?`, options });
 }
 
 function triggerEvent(ev) {
@@ -1197,6 +1242,7 @@ function tickPrisoner(s, dtH) {
   if (s.moral <= 2 && Math.random() < 0.5 * dRate) {
     s.prisoner = null;
     s.dead = true;
+    s.deathCause = 'fuga';
     state.stats.survivorsLost += 1;
     state.factionShift('escépticos', -5);
     state.moralAll(-6);
@@ -1322,6 +1368,12 @@ function tickSurvivor(s, dtH) {
   if (s.task.type === 'estudiar') tickTraining(s, dtH);
   if (s.salud <= 0) {
     s.dead = true;
+    let causa = 'desgaste';
+    if (s.hambre >= 95) causa = 'inanicion';
+    else if (s.sed >= 95) causa = 'deshidratacion';
+    else if (s.conditions.some(c => ['infeccion', 'fiebre', 'gripe', 'resfriado', 'intoxicacion'].includes(c.id))) causa = 'enfermedad';
+    else if (s.exp) causa = 'yermo';
+    s.deathCause = causa;
     s.task = { type: 'ninguno', roomId: null };
     state.stats.survivorsLost += 1;
     addLog(`${s.name} no ha resistido. El refugio guarda silencio.`);
@@ -1337,6 +1389,7 @@ export function update(dt) {
     state.day += 1;
     addLog(`Comienza el día ${state.day}.`);
     medicMorningCheck();
+    ajustarDespensa();
   }
   const poweredFactor = tickEnergy(dtH);
   tickRooms(dtH, poweredFactor);

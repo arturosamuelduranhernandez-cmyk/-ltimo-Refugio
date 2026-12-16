@@ -41,6 +41,7 @@ export function saveGame() {
       camino: state.camino || {},
       lastEncounters: state.lastEncounters || {},
       intro: state.intro || null,
+      politicasCria: state.politicasCria || null,
     };
     localStorage.setItem(KEY, JSON.stringify(data));
     return true;
@@ -98,6 +99,7 @@ export function loadGame() {
       camino: data.camino || state.camino || {},
       lastEncounters: data.lastEncounters || {},
       intro: data.intro || { oficina: true, facciones: true, expedicion: true, llegadas: true },
+      politicasCria: data.politicasCria || { granja: 'preguntar', piscifactoria: 'preguntar' },
     });
     state.modal = null;
     state.paused = false;

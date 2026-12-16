@@ -187,6 +187,11 @@ export function initUI(canvas) {
     else if (action === 'regime') setRegimeById(Number(id), btn.dataset.regime);
     else if (action === 'liberar') releaseSurvivor(Number(id));
     else if (action === 'ejecutar') executeSurvivor(Number(id));
+    else if (action === 'politica') {
+      state.politicasCria = state.politicasCria || { granja: 'preguntar', piscifactoria: 'preguntar' };
+      state.politicasCria[id] = btn.dataset.pol;
+      addSystemHint(btn.dataset.pol === 'preguntar' ? 'Política: preguntar en cada regreso.' : btn.dataset.pol === 'criar' ? 'Política: criar automáticamente.' : 'Política: directa a la cocina.');
+    }
     else if (action === 'cuarentena') quarantineSurvivor(Number(id));
     else if (action === 'sacar-cuarentena') releaseQuarantine(Number(id));
     else if (action === 'repair') repairRoom(id);
@@ -478,6 +483,7 @@ function renderRefugio(body) {
     if (def.defense) { sep(); detailEl.appendChild(document.createTextNode(`Defensa: ${def.defense[room.level - 1]}`)); }
     if (def.horses) { sep(); detailEl.appendChild(document.createTextNode(`Caballos: ${def.horses[room.level - 1]}`)); }
     if (def.cells) { sep(); detailEl.appendChild(document.createTextNode(`Celdas: ${def.cells[room.level - 1]}`)); }
+    if (def.storage) { sep(); detailEl.appendChild(document.createTextNode(`Despensa: +${def.storage[room.level - 1]} de comida y agua`)); }
     if (def.trainSpeed) { sep(); detailEl.appendChild(document.createTextNode(`Formación ×${def.trainSpeed[room.level - 1]}`)); }
     if (def.job === 'trabajar' || def.job === 'estudiar') { sep(); detailEl.appendChild(document.createTextNode(`Puestos: ${roomOccupants(room.id)}/${roomSlots(room)}`)); }
     if (room.id === 'potabilizadora' && (state.resources.agua_sucia || 0) <= 0) { sep(); detailEl.appendChild(document.createTextNode('SIN AGUA NO POTABLE: no puede producir')); }
@@ -543,6 +549,20 @@ function renderRefugio(body) {
       cb.dataset.id = room.id;
       cb.disabled = room.broken || (state.resources[def.stockRes] || 0) < 1;
       box.appendChild(cb);
+    }
+    if (def.animals || def.stockRes) {
+      const clave = def.animals ? 'granja' : 'piscifactoria';
+      const politicas = state.politicasCria || { granja: 'preguntar', piscifactoria: 'preguntar' };
+      const pl = el('div', 'room-detail', 'Política al traer cría del yermo:');
+      box.appendChild(pl);
+      const etiquetas = [['preguntar', 'Preguntar siempre'], ['criar', 'Siempre criar'], ['cocina', 'Siempre a la cocina']];
+      for (const [pol, texto] of etiquetas) {
+        const b = el('button', politicas[clave] === pol ? 'decree-active' : 'pick-btn', texto);
+        b.dataset.action = 'politica';
+        b.dataset.id = clave;
+        b.dataset.pol = pol;
+        box.appendChild(b);
+      }
     }
     if (room.level < 3) {
       const btn = el('button');
@@ -1053,6 +1073,14 @@ function renderGameOver(wrap) {
   box.appendChild(el('div', 'modal-kicker', 'Fin de la partida'));
   box.appendChild(el('h2', null, '☠️ El Último Refugio ha caído'));
   box.appendChild(el('p', 'modal-text', 'El último corazón del refugio se ha detenido. Lo que queda de la humanidad lo recordará… o no.'));
+  const CAUSAS_MUERTE = { inanicion: 'hambre', deshidratacion: 'sed', enfermedad: 'enfermedad', yermo: 'el yermo', fuga: 'fuga del Correccional', ejecucion: 'ejecución', desgaste: 'desgaste', desconocida: 'causa desconocida' };
+  const causas = {};
+  for (const s of state.survivors) if (s.dead) { const c = s.deathCause || 'desconocida'; causas[c] = (causas[c] || 0) + 1; }
+  const totalMuertos = state.survivors.filter(s => s.dead).length;
+  if (totalMuertos > 0) {
+    const linea = Object.entries(causas).map(([c, n]) => `${n} por ${CAUSAS_MUERTE[c] || c}`).join(', ');
+    box.appendChild(el('p', 'modal-result', `Se perdieron ${totalMuertos} moradores: ${linea}.`));
+  }
   const btn = el('button', 'modal-continue', 'Empezar de nuevo');
   btn.dataset.modal = 'restart';
   box.appendChild(btn);

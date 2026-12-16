@@ -167,6 +167,7 @@ export const helpers = {
     if (!s || !s.prisoner) return;
     s.prisoner = null;
     s.dead = true;
+    s.deathCause = 'ejecucion';
     state.stats.survivorsLost += 1;
     state.factionShift('custodios', 8);
     state.factionShift('renacentistas', -14);
@@ -283,5 +284,6 @@ export function reset() {
   state.armory = { arma: [0, 0, 0], armadura: [0, 0, 0] };
   state.lastEncounters = {};
   state.intro = { oficina: false, facciones: false, expedicion: false, llegadas: false };
+  state.politicasCria = { granja: 'preguntar', piscifactoria: 'preguntar' };
   addLog('Día 1. El anterior Administrador ha desaparecido. Ahora el refugio es cosa tuya.');
 }

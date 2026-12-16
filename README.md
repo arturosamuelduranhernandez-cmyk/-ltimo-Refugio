@@ -5,7 +5,8 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 ## Prototipo actual
 
 ### Refugio y construcción
-- 14 tipos de sala del documento de diseño: Puerta, Generador, Potabilizadora, Invernadero, Viviendas, Colmenar, Taller, Universidad, Estación de Radio, Recreación, Granja, Piscifactoría, Establo y Correccional.
+- 15 tipos de sala del documento de diseño: Puerta, Generador, Potabilizadora, Invernadero, Viviendas, Colmenar, Taller, Universidad, Estación de Radio, Recreación, **Almacén**, Granja, Piscifactoría, Establo y Correccional.
+- **Almacén**: sala ampliable que agranda la despensa del refugio. Sin almacén la despensa guarda 80 de comida y agua; con almacén suma 100/220/400 según nivel. Los excedentes que no caben se pierden con un aviso en el registro ("La despensa rebosa…").
 - Construcción de salas nuevas y mejoras de nivel 1→3 con costes de madera y chatarra.
 - Sistema de energía: el generador consume combustible; las salas con consumo eléctrico rinden menos si falta energía.
 - Cada morador tiene un oficio pre-guerra (ingeniero, agricultor, médico, explorador, soldado, maestro, mecánico) que da bonus al trabajar en salas afines. La Universidad enseña habilidades nuevas.
@@ -100,7 +101,11 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 ### Inventario y dificultad
 - Pestaña **Inventario** con todos los recursos del refugio y el stock de la armería (armas y armaduras por nivel).
 - La interfaz principal solo muestra lo esencial: comida, agua y electricidad.
-- Economía exigente: la producción de las salas es justa y el consumo de comida y agua es alto; el generador quema combustible cada día. Los 4 moradores iniciales empiezan ya asignados a sus puestos (invernadero, generador, potabilizadora y viviendas).
+- Economía exigente pero tratable: el consumo de comida y agua se ha ajustado a la baja (raciones por morador más moderadas) y los cultivos del Invernadero rinden más (45/65/95 según nivel). Con gestión activa (construir Granja, Piscifactoría, segundo Invernadero, sembrar y tratar enfermos) el refugio aguanta; sin gestión, la escasez vuelve en pocos días.
+
+### Causas de muerte
+- Cuando un morador muere, se registra la **causa**: inanición, deshidratación, enfermedad, heridas del yermo, fuga del Correccional, ejecución o desgaste.
+- La pantalla de **Game Over** muestra un desglose: "Se perdieron N moradores: X por hambre, Y por enfermedad…".
 
 ### Crisis de hambruna y sed extrema
 - Cuando la comida o el agua caen a cero, el refugio entra en **crisis**: un aviso rojo parpadeante en la cabecera y, en horas (no días), un evento de decisión obligatoria.
@@ -125,6 +130,7 @@ Videojuego de gestión de refugio subterráneo en 2D con vista lateral, inspirad
 ### Alimentos y cocina de campo
 - **Carne y leche van directas a la cocina**: la caza del yermo (oso, lobos, trampas) y la Granja se convierten en comida al llegar al refugio, sin pasos extra.
 - **Huevos y peces: criar o comer**: cuando una expedición vuelve con huevos o peces, se abre una ventana de decisión: incubarlos (gallinas en la Granja), soltarlos (cría en la Piscifactoría) o mandarlos directos a la cocina (1 a 1 con comida). También puedes decidir luego desde las fichas de la Granja y la Piscifactoría con los botones **Incubar huevos / Soltar peces** y **Convertir en comida**.
+- **Política de cría configurable**: en la ficha de la Granja y de la Piscifactoría puedes fijar una política permanente: **Preguntar siempre** (por defecto, ventana de decisión cada vez), **Siempre criar** o **Siempre a la cocina**. Con una política activa ya no se interrumpe la partida en cada cosecha.
 - **Ganado en la Granja**: ahora se crían gallinas, vacas y cerdos (hasta 6 de cada tipo).
   - Las **gallinas** ponen huevos (se incuban con 3 huevos → 1 gallina nueva).
   - Las **vacas** producen leche, que pasa directa a la cocina como comida.

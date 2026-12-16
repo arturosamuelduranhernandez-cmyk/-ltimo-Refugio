@@ -77,7 +77,7 @@ export const ROOM_TYPES = [
   },
   {
     id: 'invernadero', name: 'Invernadero', icon: '🌿', job: 'trabajar', buildable: false, powered: true, slots: [2, 3, 4],
-    energiaUse: 8, cropYield: [30, 45, 70], cropTime: 72,
+    energiaUse: 8, cropYield: [45, 65, 95], cropTime: 72,
     upgradeCost: [{ madera: 12, chatarra: 6 }, { madera: 20, chatarra: 10 }],
   },
   {
@@ -109,6 +109,12 @@ export const ROOM_TYPES = [
     buildCost: { madera: 14, chatarra: 14 }, energiaUse: 6,
     newcomerChance: [0.12, 0.2, 0.3], raidChance: [0.1, 0.06, 0.03],
     upgradeCost: [{ madera: 12, chatarra: 14, electronica: 1 }, { madera: 18, chatarra: 20, electronica: 2, baterias: 2 }],
+  },
+  {
+    id: 'almacen', name: 'Almacén', icon: '📦', job: 'trabajar', buildable: true, powered: false, slots: [1, 2, 3],
+    buildCost: { madera: 12, chatarra: 8 },
+    storage: [100, 220, 400],
+    upgradeCost: [{ madera: 14, chatarra: 10 }, { madera: 20, chatarra: 16 }],
   },
   {
     id: 'recreacion', name: 'Recreación', icon: '🎲', job: 'trabajar', buildable: true, powered: false, slots: [2, 3, 4],
